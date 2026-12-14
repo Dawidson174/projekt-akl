@@ -59,7 +59,7 @@ zapasowe i lądowaniem. Przed końcem przeszukiwania program liczy przelot zrzut
 (misja v2). Jeśli wynik nie zdąży, zostaje v1: ładunki są zrzucone, a misja nie czeka w nieskończoność
 ([opis Etapu 2, rozdz. 3](../etap2/docs/opis_etap2.md#3-struktura-misji-i-uzasadnienie)).
 
-> **DO UZUPEŁNIENIA (A):** sposób komunikacji kamera → proces wizji → program misji (kolejka, port lub pliki),
+> **DO UZUPEŁNIENIA (integracja):** sposób komunikacji kamera → proces wizji → program misji (kolejka, port lub pliki),
 > częstotliwość heartbeatu, polecenie uruchomienia (`etap3/run_integrated.sh`).
 
 ## 2. Modele i uzasadnienia
@@ -143,7 +143,7 @@ Pełne listy z komentarzami: `etap1/config.yaml`, `etap2/config.yaml`, `etap2/si
 | punkty zapasowe | środki zachodniej i wschodniej połowy strefy | najmniejsza średnia odległość do celu w danej połowie |
 | bateria: program / autopilot | 10,8 V przez 2 s / 10,5 V przez 10 s | program reaguje pierwszy, autopilot działa także bez programu |
 | utrata łącza z autopilotem | brak HEARTBEAT > 3 s, ponowne łączenie co 2 s | misja w autopilocie jest kompletna, `FS_GCS_ENABL 0` |
-| progi i limity czasu nadzoru wizji | z `etap3/config.yaml` | **DO UZUPEŁNIENIA (B):** wartości i uzasadnienie (rozdz. 5) |
+| progi i limity czasu nadzoru wizji | z `etap3/config.yaml` | **DO UZUPEŁNIENIA (failsafe):** wartości i uzasadnienie (rozdz. 5) |
 
 **Założenia:** teren lokalnie płaski wokół celu (NMT co 25 m), kamera bez dystorsji, sztywny montaż kamery,
 jeden człowiek i jeden namiot w strefie, lot poziomy ze stałą prędkością w chwili zrzutu, świat SITL zgodny z NMT
@@ -166,7 +166,7 @@ Przepływ: kamera (zdjęcie według pozycji samolotu w SITL) → proces wizji �
 `VisionSupervisor.decide(...)` → `TargetDecision` → program misji liczy ogon misji v2 (przelot zrzutowy na
 wybrane cele) i wgrywa go z weryfikacją odczytem.
 
-> **DO UZUPEŁNIENIA (A):** skąd pochodzą zdjęcia w SITL (wybór zdjęcia z przelotów testowych według pozycji
+> **DO UZUPEŁNIENIA (integracja):** skąd pochodzą zdjęcia w SITL (wybór zdjęcia z przelotów testowych według pozycji
 > samolotu, `dist_m`), w którym stanie maszyny stanów zapada decyzja, jak wgrywana jest misja v2, polecenie
 > uruchomienia lotu zintegrowanego i wynik lotu I1 (cele z wizji vs prawda, błąd zrzutu, czas).
 
@@ -178,7 +178,7 @@ w nieskończoność.
 
 | sytuacja (karta) | wykrycie | decyzja | uzasadnienie | test |
 |---|---|---|---|---|
-| 4.1 limity czasu wizji | **DO UZUPEŁNIENIA (B)** | | | F1 (SITL) |
+| 4.1 limity czasu wizji | **DO UZUPEŁNIENIA (failsafe)** | | | F1 (SITL) |
 | 4.1 awaria kamery | | | | F5 (SITL / test jedn.) |
 | 4.1 awaria detekcji | | | | F7 (SITL) |
 | 4.1 brak jednego celu | | punkt zapasowy dla brakującej klasy, drugi cel z wizji | ładunek zrzucony w połowie strefy, gdzie cel jest najbardziej prawdopodobny | F8 (SITL) |
@@ -187,7 +187,7 @@ w nieskończoność.
 | 4.2 niska bateria w locie zintegrowanym | jw. | jw. | jw. | F10 (SITL) |
 | utrata łącza programu z autopilotem (Etap 2) | brak HEARTBEAT > 3 s | ponowne łączenie; autopilot kończy misję sam (ogon v1) | misja zawsze kompletna | SITL Etapu 2: zrzut na punkty zapasowe, lądowanie |
 
-> **DO UZUPEŁNIENIA (B):** rozdział `docs/rozdzialy/failsafe.md` (reguły, progi, wyniki testów jednostkowych
+> **DO UZUPEŁNIENIA (failsafe):** rozdział `docs/rozdzialy/failsafe.md` (reguły, progi, wyniki testów jednostkowych
 > i lotów F1, F5, F7, F8, F10 z odnośnikami do przebiegów).
 
 Wyniki testów failsafe Etapu 2 w SITL: [opis Etapu 2, rozdz. 6](../etap2/docs/opis_etap2.md#6-failsafe).
@@ -219,7 +219,7 @@ CPU, 1/2/4 wątki, narzut logowania. Komputer pomiarowy: Apple M5, CPU. **Pomiar
 **Narzut logowania:** 1,7–3,3 ms na przelot przy pełnym logu (DEBUG), czyli < 0,02% czasu; jeden wpis INFO 4,4 µs,
 WARNING 6,6 µs (natychmiastowy zapis), ERROR 41 µs (zapis + `fsync`). Logowanie zostaje pełne również w locie.
 
-> **DO UZUPEŁNIENIA (C, po locie I1):** CPU i RAM procesu wizji w locie zintegrowanym.
+> **DO UZUPEŁNIENIA (profilowanie w locie, po locie I1):** CPU i RAM procesu wizji w locie zintegrowanym.
 
 ## 7. Logi i odtworzenie misji
 
@@ -255,7 +255,7 @@ jest kompletny także po awarii. Moduły Etapu 3 logują pod nazwami `camera`, `
 6. **Lądowanie:** w `.BIN` `Flare`, `SIM Hit ground`, `Auto disarmed`; w logu programu momenty przyziemienia,
    zatrzymania i rozbrojenia.
 
-> **DO UZUPEŁNIENIA (po lotach A):** ten sam przykład na locie I1 (dodatkowo: `grep` po modułach `camera`,
+> **DO UZUPEŁNIENIA (integracja i failsafe, po lotach):** ten sam przykład na locie I1 (dodatkowo: `grep` po modułach `camera`,
 > `vision`, `supervisor` — zdjęcia, detekcje, cele, decyzja nadzoru) i na jednym locie awaryjnym (wykrycie
 > awarii, decyzja, zrzut na punkt zapasowy, lądowanie).
 
@@ -270,7 +270,7 @@ jest kompletny także po awarii. Moduły Etapu 3 logują pod nazwami `camera`, `
   samolot zatrzymał się po lądowaniu, a nie ze środka pasa. Przebiegi oceniane startują po świeżym uruchomieniu SITL.
 - **Zdjęcia w locie pochodzą z przelotów testowych** (wielowirnikowiec, inna wysokość i orientacja niż stałopłat
   w SITL), dobierane według pozycji samolotu. Położenie manekina wyznaczone z tych zdjęć i położenie przyjęte
-  w danych wejściowych misji różnią się. **DO UZUPEŁNIENIA (A):** wartość rozbieżności i jej wpływ na wynik.
+  w danych wejściowych misji różnią się. **DO UZUPEŁNIENIA (integracja):** wartość rozbieżności i jej wpływ na wynik.
 - **Testy awarii tylko częściowo w SITL:** F1, F5, F7, F8, F10 w SITL, pozostałe przypadki testami jednostkowymi.
 - **Model ładunku i świat SITL:** parametry ładunku założone, model fizyczny `plane` to typowy model SITL, a nie
   konkretny płatowiec; dobieg i przyziemienie trzeba zmierzyć od nowa dla prawdziwego samolotu.
@@ -292,11 +292,11 @@ jest kompletny także po awarii. Moduły Etapu 3 logują pod nazwami `camera`, `
 Kryterium błędu trafienia: ≤ 5 m. Lądowanie: przyziemienie na pasie we wszystkich przebiegach.
 
 ### 9.2. Integracja
-> **DO UZUPEŁNIENIA (A):** lot I1 (i I2): cele z wizji (położenie, R95, liczba obserwacji) vs położenie
+> **DO UZUPEŁNIENIA (integracja):** lot I1 (i I2): cele z wizji (położenie, R95, liczba obserwacji) vs położenie
 > w danych, punkty zrzutu, błędy zwolnień i przewidywane trafienia, czas misji, lądowanie.
 
 ### 9.3. Failsafe
-> **DO UZUPEŁNIENIA (B):** F1, F5, F7, F8, F10: wykrycie (po ilu sekundach), decyzja, źródło celów (wizja / punkt
+> **DO UZUPEŁNIENIA (failsafe):** F1, F5, F7, F8, F10: wykrycie (po ilu sekundach), decyzja, źródło celów (wizja / punkt
 > zapasowy), zrzut, lądowanie; wyniki testów jednostkowych.
 
 ### 9.4. Profilowanie
