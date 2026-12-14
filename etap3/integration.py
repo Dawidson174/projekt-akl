@@ -56,6 +56,9 @@ class VisionTargets:
         self.search_started = False
         self.clock0 = None            # (time.time(), t_boot_s) na początku SEARCH - stosunek czasu autopilota
         self.start_state = cfg3["camera"].get("start_state", "SEARCH")
+        self.res = {"t": [], "cpu_pct": [], "rss_mb": []}     # zasoby procesu wizji w locie (profilowanie, karta rozdz. 6)
+        self._res_last = 0.0
+        self._ps = None
 
     # ------------------------------------------------------------------ cykl życia
     def start(self, runner):
@@ -111,10 +114,37 @@ class VisionTargets:
                                         tel=t.snapshot())
                     self.client.submit(fr)
             now = self.clock()
+            self._sample_resources(now)
             self.sup.poll(now, self.client.current_status(self.camera.last_frame_t), proc=self.client.proc,
                           result=self.client.result)
         except Exception as e:  # wizja nie może zatrzymać misji
             log.error(f"Błąd integracji wizji (misja trwa dalej): {e!r}")
+
+    def _sample_resources(self, now: float):
+        """CPU (% jednego rdzenia) i RSS procesu wizji co 1 s rzeczywistą (psutil; bez psutil - pomijane)."""
+        if now - self._res_last < 1.0 or self.client is None or self.client.proc is None:
+            return
+        self._res_last = now
+        try:
+            import psutil
+            if self._ps is None or self._ps.pid != self.client.proc.pid:
+                self._ps = psutil.Process(self.client.proc.pid)
+                self._ps.cpu_percent(None)                  # pierwszy odczyt = punkt odniesienia
+                return
+            self.res["t"].append(now)
+            self.res["cpu_pct"].append(float(self._ps.cpu_percent(None)))
+            self.res["rss_mb"].append(self._ps.memory_info().rss / 1e6)
+        except Exception:
+            pass
+
+    def resources(self) -> dict | None:
+        c, r = self.res["cpu_pct"], self.res["rss_mb"]
+        if not c:
+            return None
+        import numpy as np
+        return {"samples": len(c), "cpu_mean_pct": float(np.mean(c)), "cpu_p95_pct": float(np.percentile(c, 95)),
+                "cpu_max_pct": float(np.max(c)), "rss_mean_mb": float(np.mean(r)), "rss_max_mb": float(np.max(r)),
+                "duration_s": float(self.res["t"][-1] - self.res["t"][0]) if len(c) > 1 else 0.0}
 
     def decide(self, runner):
         """Decyzja w DROP_UPDATE. Czekanie na wynik najwyżej do terminu nadzoru, z pętlą programu misji."""
@@ -192,6 +222,7 @@ class VisionTargets:
                  "sent": getattr(self.client, "sent", 0), "dropped_queue": getattr(self.client, "dropped", 0),
                  "results": getattr(self.client, "n_results", 0), "error": getattr(self.client, "error", None),
                  "exitcode": getattr(getattr(self.client, "proc", None), "exitcode", None)},
+             "vision_resources": self.resources(),
              "supervisor_flags": list(self.sup.flags) if self.sup else [],
              "decision": None if self.decision is None else {
                  "drop_targets": self.decision.drop_targets, "source": self.decision.source,
@@ -275,6 +306,11 @@ class VisionTargets:
         if "dist_median_m" in cam:
             L += ["", f"Odległość pozycji zdjęcia od samolotu w SITL: mediana {cam['dist_median_m']:.1f} m, "
                       f"max {cam['dist_max_m']:.1f} m (z {cam['photos_total']} zdjęć przelotu)."]
+        vr = s.get("vision_resources")
+        if vr:
+            L += ["", f"Proces wizji w locie (SEARCH, {vr['samples']} próbek co 1 s): CPU średnio {vr['cpu_mean_pct']:.0f}% "
+                      f"jednego rdzenia (p95 {vr['cpu_p95_pct']:.0f}%, maks. {vr['cpu_max_pct']:.0f}%), RSS średnio "
+                      f"{vr['rss_mean_mb']:.0f} MB (maks. {vr['rss_max_mb']:.0f} MB)."]
         L += ["", "## Cele", "", "| klasa | źródło | wizja (R95, obs.) | wizja vs Etap 1 | wizja vs mission_input | "
               "Etap 1 vs mission_input |", "|---|---|---|---|---|---|"]
 

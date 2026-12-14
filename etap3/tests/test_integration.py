@@ -274,3 +274,13 @@ def test_vision_pipeline_real_photos_matches_stage1():
         assert t is not None and t.n_obs == ref[k]["n_obs"]
         assert float(dist_m(t.lat, t.lon, ref[k]["lat"], ref[k]["lon"])) < 0.5
     assert vp.status.frames_processed == len(files)
+
+
+def test_vision_resources_sampling(tmp_path):
+    import os
+    vt = VisionTargets(load_config(), make_dataset(tmp_path), FaultConfig())
+    vt.client = SimpleNamespace(proc=SimpleNamespace(pid=os.getpid()))
+    for k in range(4):
+        vt._sample_resources(1000.0 + 1.1 * k)
+    r = vt.resources()
+    assert r["samples"] == 3 and r["rss_max_mb"] > 10 and r["cpu_max_pct"] >= 0

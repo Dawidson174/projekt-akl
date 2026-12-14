@@ -103,7 +103,7 @@ zdjęciach. Danych nie poprawiamy; raport podaje obie odległości (wizja vs Eta
 
 | lot | przelot | wynik | klatki (ze zdjęciem / przetworzone / odrzucone) | cele z wizji vs Etap 1 | źródło celów | przewidywany błąd trafienia |
 |---|---|---|---|---|---|---|
-| I1 | `zdjecia2` | **DO UZUPEŁNIENIA (po locie SITL)** | | | | |
+| I1 | `zdjecia2` | ✅ wszystkie kryteria; kod 0: start, oba zrzuty, lądowanie na pasie, rozbrojenie (`runs/20261214_221530_I1`) | 125 / 113 / 12 (12 = zdjęcia odrzucone filtrem Etapu 1: AGL, przechylenie) | manekin 0,5 m (R95 5,5 m, 3 obs.), namiot 0,1 m (R95 5,0 m, 6 obs.) | oba z wizji; decyzja 26 s przed końcem przeszukiwania, bez czekania (oba cele już wiarygodne) | 0,5 m (namiot), 0,4 m (manekin) |
 | I2 | `zdjecia3` | **DO UZUPEŁNIENIA (po locie SITL)** | | | | |
 
 ## 7. Ograniczenia
