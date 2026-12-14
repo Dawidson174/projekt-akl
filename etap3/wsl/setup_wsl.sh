@@ -36,16 +36,17 @@ sudo apt-get install -y python3.10 python3.10-venv python3.10-dev libgl1 libglib
 
 if [[ $SKIP_AP -eq 0 ]]; then
   step "ArduPilot (${AP_COMMIT:0:8}) w $AP_DIR"
-  # tylko potrzebny commit i płytkie moduły (pełna historia ~2 GB zrywa się przy wolnym łączu)
-  mkdir -p "$AP_DIR"
-  cd "$AP_DIR"
-  [[ -d .git ]] || git init -q
-  git remote get-url origin >/dev/null 2>&1 || git remote add origin https://github.com/ArduPilot/ardupilot.git
-  if [[ "$(git rev-parse HEAD 2>/dev/null)" != "$AP_COMMIT" ]]; then
-    retry git fetch --depth 1 origin "$AP_COMMIT"
-    git checkout -q -f FETCH_HEAD
+  # paczki źródeł commita i submodułów przez HTTPS (protokół gita zrywa długie transfery: curl 92 / early EOF);
+  # potem lokalne repo gita (waf i install-prereqs oczekują repozytorium)
+  if [[ ! -f "$AP_DIR/.akl_source_$AP_COMMIT" ]]; then
+    TB=()
+    [[ -n "${AP_TARBALL:-}" && -f "${AP_TARBALL:-}" ]] && TB=(--tarball "$AP_TARBALL")
+    python3 "$(dirname "$0")/fetch_github_tree.py" ArduPilot/ardupilot "$AP_COMMIT" "$AP_DIR" ${TB[@]+"${TB[@]}"}
+    cd "$AP_DIR"
+    git init -q && git add -A >/dev/null && git -c user.name=akl -c user.email=akl@localhost commit -q -m "ArduPilot $AP_COMMIT (paczka źródeł)"
+    touch "$AP_DIR/.akl_source_$AP_COMMIT"
   fi
-  retry git submodule update --init --recursive --depth 1 --jobs 4
+  cd "$AP_DIR"
   if [[ ! -f "$HOME/.akl_prereqs_done" ]]; then
     step "Zależności ArduPilota (install-prereqs-ubuntu.sh: kompilator, MAVProxy w ~/venv-ardupilot)"
     Tools/environment_install/install-prereqs-ubuntu.sh -y
@@ -57,8 +58,8 @@ if [[ $SKIP_AP -eq 0 ]]; then
     source "$HOME/venv-ardupilot/bin/activate"
   fi
   step "Budowa SITL ArduPlane"
-  ./waf configure --board sitl
-  ./waf plane
+  ./waf configure --board sitl --no-submodule-update
+  ./waf plane --no-submodule-update 2>/dev/null || ./waf plane
   ls -la build/sitl/bin/arduplane
 fi
 
