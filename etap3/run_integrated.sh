@@ -13,6 +13,8 @@ usage() { sed -n '2,8p' "$SELF" | sed 's/^# \{0,1\}//'; }
 cd "$ETAP3/.."
 ARDUPILOT_DIR="${ARDUPILOT_DIR:-$HOME/Documents/ArduPilot}"
 export PATH="$ARDUPILOT_DIR/Tools/autotest:$PATH"
+# Linux/WSL: MAVProxy z install-prereqs-ubuntu.sh (ten sam interpreter co sim_vehicle.py)
+if [[ -d "$HOME/venv-ardupilot/bin" ]]; then export PATH="$HOME/venv-ardupilot/bin:$PATH"; fi
 PY="${PY:-etap2/.venv/bin/python}"
 DRY=0
 run() { if [[ $DRY -eq 1 ]]; then printf '%q ' "$@"; echo; else "$@"; fi; }
