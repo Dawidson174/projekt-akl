@@ -32,9 +32,11 @@ $repo = (Resolve-Path "$PSScriptRoot\..\..").Path -replace '\\', '/'
 $src = (wsl.exe -d $Distro -- wslpath -a "$repo").Trim()
 $branch = (git -C "$repo" branch --show-current).Trim()
 $cmd = "cd ~/projekt-akl && git fetch -q win && git checkout -q -B $branch win/$branch && " +
-       "etap3/run_integrated.sh $($flags[$Lot]) --speedup $Speedup $map --name pokaz_$Lot; " +
-       "R=`$(ls -dt etap2/runs/*_pokaz_$Lot | head -1); rsync -a --exclude '*.BIN' --exclude '*.tlog' `"`$R`" '$src/etap2/runs/'; echo `$R"
-$run = (wsl.exe -d $Distro -- bash -lc $cmd | Tee-Object -Variable out | Select-Object -Last 1)
+       "etap3/run_integrated.sh $($flags[$Lot]) --speedup $Speedup $map --name pokaz_$Lot"
+wsl.exe -d $Distro --exec bash -lc $cmd                      # log programu na żywo w tym oknie
+# raport i mapa przebiegu do repo na Windows (bez logów autopilota .BIN/.tlog)
+$run = (wsl.exe -d $Distro --exec bash -lc "ls -dt ~/projekt-akl/etap2/runs/*_pokaz_$Lot | head -1").Trim()
+wsl.exe -d $Distro --exec rsync -a --exclude "*.BIN" --exclude "*.tlog" "$run" "$src/etap2/runs/"
 $name = Split-Path $run -Leaf
-Write-Host "=== Koniec lotu $Lot. Raport i mapa: etap2\runs\$name\integration.md, map.html" -ForegroundColor Cyan
+Write-Host "=== Koniec lotu $Lot. Raport i mapa: etap2\runs\$name\ (integration.md, map.html)" -ForegroundColor Cyan
 if (Test-Path "$repo/etap2/runs/$name/map.html") { Start-Process "$repo/etap2/runs/$name/map.html" }
