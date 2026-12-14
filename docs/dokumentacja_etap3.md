@@ -8,7 +8,7 @@ lądowanie na pasie. Dokument opisuje, **jak i dlaczego** działa całość po i
 balistyka, planery) z Etapem 2 (misja w SITL). Szczegóły metod są w opisach etapów, do których prowadzą odnośniki:
 [`etap1/docs/opis_etap1.md`](../etap1/docs/opis_etap1.md), [`etap2/docs/opis_etap2.md`](../etap2/docs/opis_etap2.md).
 
-Wszystkie liczby pochodzą z plików w repozytorium (wyniki, logi przebiegów); źródło jest podane przy tabeli.
+Wszystkie liczby pochodzą z plików w repozytorium (wyniki, logi przebiegów).
 
 **Spis treści**
 1. [Cel i architektura](#1-cel-i-architektura)
@@ -341,7 +341,6 @@ trafienie w cel widoczny na zdjęciach; danych wejściowych nie zmienialiśmy, r
 ## 9. Wyniki
 
 ### 9.1. Etap 2: misja w SITL (16 przebiegów, ten sam kod)
-Źródło: [`etap2/results/SCENARIOS.md`](../etap2/results/SCENARIOS.md).
 
 | grupa scenariuszy | wynik | pokrycie | przewidywany błąd trafienia | uwagi |
 |---|---|---|---|---|
@@ -353,7 +352,7 @@ trafienie w cel widoczny na zdjęciach; danych wejściowych nie zmienialiśmy, r
 Kryterium błędu trafienia: ≤ 5 m. Lądowanie: przyziemienie na pasie we wszystkich przebiegach.
 
 ### 9.2. Integracja
-Źródło: `etap2/runs/<przebieg>/integration.md`, [rozdział „Integracja”](rozdzialy/integracja.md). SITL ×4, bez wiatru.
+Loty w SITL ×4, bez wiatru.
 
 | lot | zdjęcia podane / przetworzone | manekin z wizji vs Etap 1 | namiot z wizji vs Etap 1 | błąd trafienia (przewidywany) | wynik |
 |---|---|---|---|---|---|
@@ -367,8 +366,7 @@ Kryteria ustalone przed lotami (`etap3/config.yaml`): sukces misji, oba cele z w
 Etapu 1, przewidywany błąd trafienia ≤ 5 m, decyzja przed końcem przeszukiwania.
 
 ### 9.3. Failsafe
-Źródło: [`etap3/results/FAILSAFE.md`](../etap3/results/FAILSAFE.md). Czas od wejścia w SEARCH (s rzeczywiste, ×4 =
-czas autopilota).
+Czasy wykrycia liczone od wejścia w SEARCH, w sekundach rzeczywistych (×4 = czas autopilota).
 
 | lot | awaria | wykrycie | decyzja (źródło celów) | zrzuty, błąd trafienia | lądowanie |
 |---|---|---|---|---|---|

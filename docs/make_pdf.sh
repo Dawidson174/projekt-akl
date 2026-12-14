@@ -44,15 +44,12 @@ cat > "$TMP/header.typ" <<'TYP'
 #show table: set text(size: 9pt)
 #set table(stroke: (x, y) => (bottom: 0.4pt + luma(200)))
 TYP
-# autorzy pod tytułem (zespół projektu, README: rozdz. "Zespół")
+# autorzy pod tytułem (zespół projektu, README: rozdz. "Zespół"); uczelnia raz, w linii daty
 cat > "$TMP/meta.yaml" <<'YML'
 author:
-  - name: Dawid Zieliński
-    affiliation: Politechnika Poznańska
-  - name: Aleksander Terlikowski
-    affiliation: Politechnika Poznańska
-  - name: Krzysztof Terebiński
-    affiliation: Politechnika Poznańska
+  - Dawid Zieliński
+  - Aleksander Terlikowski
+  - Krzysztof Terebiński
 YML
 
 pandoc "$TMP/in.md" \
@@ -68,6 +65,6 @@ pandoc "$TMP/in.md" \
   -V fontsize=10pt \
   -V page-numbering="1" \
   --metadata-file="$TMP/meta.yaml" \
-  -M date="$(date +%Y-%m-%d)" \
+  -M date="Politechnika Poznańska, $(date +%d.%m.%Y)" \
   -o "$OUT"
 echo "PDF: $OUT"
