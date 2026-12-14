@@ -108,25 +108,44 @@ wstrzyknięcia, chwilę wykrycia (`FAILSAFE ...`, moduł `supervisor`) i decyzj�
 
 ## 6. Scenariusze i wyniki
 
-| nr | awaria | flagi | wykrycie | decyzja | uzasadnienie | test jednostkowy | SITL |
-|---|---|---|---|---|---|---|---|
-| F1 | brak klatek od początku przeszukiwania | `--inject-no-frames-s 0` | `CAMERA_NO_FRAMES` po `frame_timeout_s` | oba punkty zapasowe | brak danych o celach | `test_no_frames_timeout_logged_once`, `test_no_frames_from_t` | ✅ `20261214_221827_F1`: `CAMERA_NO_FRAMES` po 10,0 s, decyzja przed końcem przeszukiwania (termin), oba punkty zapasowe, oba zrzuty (0,8 / 1,1 m), lądowanie na pasie |
-| F5 | zawieszenie procesu detekcji | `--inject-detector-hang-s 0` | `VISION_HANG` po `heartbeat_timeout_s`, zabicie procesu | punkty zapasowe przed terminem (albo cele sprzed zawieszenia, jeśli wiarygodne) | zawieszony proces nie odda wyniku; czekanie nie może blokować misji | `test_stale_heartbeat_kills_process_permanent_failure`, `test_real_hung_process_detected_and_killed`, `test_detector_hang_process_then_killed` | ✅ `20261214_222058_F5`: `VISION_HANG` 4,9 s po zawieszeniu, proces zabity, oba punkty zapasowe bez czekania, oba zrzuty (0,3 / 0,0 m), lądowanie na pasie |
-| F7 | brak wykrycia namiotu | `--inject-drop-class tent` | namiot: brak wykrycia | manekin z wizji + punkt zapasowy namiotu | karta 4.1: jeden cel wykryty | `test_one_missing_vision_plus_fallback`, `test_drop_one_class_detections_and_targets` | ✅ `20261214_222326_F7`: manekin z wizji (1,0 m od Etapu 1) + punkt zapasowy namiotu, oba zrzuty (0,9 / 0,3 m), lądowanie na pasie |
-| F8 | brak wykrycia obu celów | `--inject-drop-class all` | oba: brak wykrycia | oba punkty zapasowe | karta 4.1: żaden cel nie wykryty | `test_none_detected_both_fallback`, `test_drop_both_classes` | ✅ `20261214_222601_F8`: oba punkty zapasowe (termin), oba zrzuty (1,4 / 0,1 m), lądowanie na pasie |
-| F10 | niska bateria w locie zintegrowanym (karta 4.2) | `--inject-battery-fail-s T` (Etap 2) | `SYS_STATUS` < 10,8 V przez 2 s | przerwanie misji, powrót, lądowanie na pasie | jak w Etapie 2 | testy Etapu 2 | ✅ `20261214_223506_F10`: 10,27 V < 10,8 V przez 2 s, `DO_LAND_START` przyjęte, nadzór wizji kończy pracę, lądowanie na pasie (kod 2) |
-| — | awaria procesu (wyjątek / `exit 1`) | `--inject-detector-crash-s T` | `VISION_CRASH` | cele sprzed awarii, jeśli wiarygodne, inaczej punkty zapasowe | proces bez restartu (rozdz. 2) | `test_crash_uses_last_result_before_failure`, `test_detector_crash_exit_process`, `test_detector_crash_exception_process` | tylko testy jednostkowe |
-| — | klatki uszkodzone | `--inject-corrupt-frames truncated\|black` | wizja odrzuca klatkę (`frames_bad`), brak detekcji | jak przy braku wykrycia | — | `test_truncated_frame`, `test_black_frame` | tylko testy jednostkowe |
-| — | zawieszenie strumienia | `--inject-stream-hang-s T` | `CAMERA_NO_FRAMES` | jak F1 | — | `test_stream_hang_blocks_until_stop` + reguła F1 | tylko testy jednostkowe |
-| — | cel niewiarygodny (pewność, R95, obserwacje, poza strefą) | — | kryteria z rozdz. 3 | punkt zapasowy tej klasy | — | `test_unreliable_target_goes_to_fallback`, `test_target_outside_zone` | — |
+**Loty w SITL** (×4, `zdjecia2`, przebiegi w `etap2/runs/`; szczegóły:
+[`etap3/results/FAILSAFE.md`](../../etap3/results/FAILSAFE.md)):
+
+| nr | awaria (flaga) | wykrycie | decyzja i uzasadnienie | wynik w SITL |
+|---|---|---|---|---|
+| F1 | brak klatek od początku przeszukiwania (`--inject-no-frames-s 0`) | brak klatek > 10 s | oba punkty zapasowe: brak danych o celach | ✅ wykrycie po 10,0 s; oba zrzuty (0,8 i 1,1 m); lądowanie na pasie (`20261214_221827_F1`) |
+| F5 | zawieszenie procesu detekcji (`--inject-detector-hang-s 0`) | heartbeat starszy niż 5 s, zabicie procesu | punkty zapasowe bez czekania: zawieszony proces nie odda wyniku | ✅ wykrycie 4,9 s po zawieszeniu; oba zrzuty (0,3 i 0,0 m); lądowanie (`20261214_222058_F5`) |
+| F7 | brak wykrycia namiotu (`--inject-drop-class tent`) | namiot niewykryty do terminu | manekin z wizji + punkt zapasowy namiotu (karta 4.1) | ✅ manekin 1,0 m od Etapu 1; oba zrzuty (0,9 i 0,3 m); lądowanie (`20261214_222326_F7`) |
+| F8 | brak wykrycia obu celów (`--inject-drop-class all`) | oba niewykryte do terminu | oba punkty zapasowe (karta 4.1) | ✅ oba zrzuty (1,4 i 0,1 m); lądowanie (`20261214_222601_F8`) |
+| F10 | niska bateria w locie zintegrowanym (`--inject-battery-fail-s 40`) | 10,27 V < 10,8 V przez 2 s | przerwanie, powrót nad pas, lądowanie (karta 4.2); nadzór wizji kończy pracę | ✅ lądowanie na pasie, kod 2 (`20261214_223506_F10`) |
+
+**Pozostałe sytuacje** (skutek dla misji jak w lotach powyżej):
+
+| sytuacja (flaga) | wykrycie | decyzja |
+|---|---|---|
+| awaria procesu: wyjątek albo `exit 1` (`--inject-detector-crash-s T`) | proces nie żyje (`VISION_CRASH`) | cele sprzed awarii, jeśli wiarygodne, inaczej punkty zapasowe; bez restartu |
+| klatki uszkodzone (`--inject-corrupt-frames truncated` albo `black`) | kontrola JPEG i jasności, klatka odrzucona (`frames_bad`) | jak przy braku wykrycia (F7, F8) |
+| zawieszenie strumienia (`--inject-stream-hang-s T`) | brak klatek > 10 s | jak F1 |
+| cel niewiarygodny (pewność, R95, obserwacje, poza strefą) | kryteria z rozdz. 3 | punkt zapasowy tej klasy |
+
+**Testy jednostkowe** (`etap3/tests/test_supervisor.py`, `test_faults.py`, `test_integration.py`):
+
+| sytuacja | testy |
+|---|---|
+| brak klatek (F1) | `test_no_frames_timeout_logged_once`, `test_no_frames_from_t` |
+| zawieszenie detekcji (F5) | `test_stale_heartbeat_kills_process_permanent_failure`, `test_real_hung_process_detected_and_killed`, `test_detector_hang_process_then_killed` |
+| brak jednej klasy (F7) | `test_one_missing_vision_plus_fallback`, `test_drop_one_class_detections_and_targets` |
+| brak obu klas (F8) | `test_none_detected_both_fallback`, `test_drop_both_classes` |
+| przerwanie przed decyzją (F10) | `test_abort_before_decision_stops_supervision` |
+| awaria procesu | `test_crash_uses_last_result_before_failure`, `test_detector_crash_exit_process`, `test_detector_crash_exception_process` |
+| klatki uszkodzone | `test_truncated_frame`, `test_black_frame` |
+| zawieszenie strumienia | `test_stream_hang_blocks_until_stop` |
+| cel niewiarygodny | `test_unreliable_target_goes_to_fallback`, `test_target_outside_zone` |
 
 Loty F1–F10 (i I1, I2) jednym poleceniem: `etap3/run_flights.sh --speedup 4` (pojedynczo: `--only F7`).
 
 Uszkodzone klatki i zawieszenie strumienia są sprawdzone tylko testami jednostkowymi: ich skutek dla misji jest
 taki sam jak brak klatek albo brak wykrycia, które są sprawdzone w SITL (F1, F7, F8).
-
-Szczegółowe wyniki lotów (czas do wykrycia i do decyzji, czy zrzucono, przewidywany błąd, lądowanie):
-[`etap3/results/FAILSAFE.md`](../../etap3/results/FAILSAFE.md).
 
 ## 7. Ograniczenia
 

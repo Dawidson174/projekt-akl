@@ -22,9 +22,10 @@ done
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-# bez ręcznego spisu treści i bloków mermaid (zostaje obrazek pod blokiem); odnośniki względne zostają
+# bez ręcznego spisu treści, linii autorów (w PDF pod tytułem) i bloków mermaid (zostaje obrazek pod blokiem)
 awk '
   {sub(/\r$/, "")}
+  /^\*\*Autorzy:\*\*/ {next}
   /^\*\*Spis treści\*\*/ {skip=1; next}
   skip && /^---$/ {skip=0; next}
   skip {next}
@@ -32,13 +33,27 @@ awk '
   mm && /^```/ {mm=0; next}
   mm {next}
   {print}' "$IN" > "$TMP/in.md"
-# tabele: tekst w komórkach do lewej, cienkie linie między wierszami; obrazki (diagram pionowy) węższe niż strona
+# tabele: tekst w komórkach do lewej, cienkie linie między wierszami, łamanie między stronami (pandoc opakowuje
+# tabelę w figure, domyślnie niełamliwą: długa tabela przechodzi w całości na następną stronę, zostawiając pustą,
+# a dłuższa niż strona nachodzi na stopkę); nagłówek tabeli powtarzany na kolejnych stronach; obrazki węższe
 cat > "$TMP/header.typ" <<'TYP'
+#show figure: set block(breakable: true)
 #set image(width: 55%)
 #show table.cell: set align(left)
 #show table.cell: set par(justify: false)
+#show table: set text(size: 9pt)
 #set table(stroke: (x, y) => (bottom: 0.4pt + luma(200)))
 TYP
+# autorzy pod tytułem (zespół projektu, README: rozdz. "Zespół")
+cat > "$TMP/meta.yaml" <<'YML'
+author:
+  - name: Dawid Zieliński
+    affiliation: Politechnika Poznańska
+  - name: Aleksander Terlikowski
+    affiliation: Politechnika Poznańska
+  - name: Krzysztof Terebiński
+    affiliation: Politechnika Poznańska
+YML
 
 pandoc "$TMP/in.md" \
   --from=gfm+tex_math_dollars+implicit_figures \
@@ -51,6 +66,8 @@ pandoc "$TMP/in.md" \
   -V toc-title="Spis treści" \
   -V papersize=a4 -V margin.x=2cm -V margin.y=2.2cm \
   -V fontsize=10pt \
+  -V page-numbering="1" \
+  --metadata-file="$TMP/meta.yaml" \
   -M date="$(date +%Y-%m-%d)" \
   -o "$OUT"
 echo "PDF: $OUT"

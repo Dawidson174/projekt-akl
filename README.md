@@ -131,3 +131,7 @@ Każde uruchomienie tworzy osobny katalog logów (`etap1/logs/…`, `etap2/runs/
 ## Zespół
 
 Projekt trzyosobowy, Politechnika Poznańska, 2026/2027.
+
+- Dawid Zieliński
+- Aleksander Terlikowski
+- Krzysztof Terebiński

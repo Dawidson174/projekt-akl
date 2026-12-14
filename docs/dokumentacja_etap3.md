@@ -1,5 +1,7 @@
 # Projekt AKL — dokumentacja końcowa (Etap 3)
 
+**Autorzy:** Dawid Zieliński, Aleksander Terlikowski, Krzysztof Terebiński (Politechnika Poznańska)
+
 Autonomiczny stałopłat z wizją komputerową w ArduPilot SITL: start z pasa → przeszukanie strefy → wykrycie celów
 (człowiek i namiot) na zdjęciach robionych w locie → wyznaczenie ich położenia → zrzut ładunku na oba cele →
 lądowanie na pasie. Dokument opisuje, **jak i dlaczego** działa całość po integracji Etapu 1 (wizja, geolokalizacja,
@@ -215,7 +217,7 @@ w nieskończoność.
 | 4.1 awaria kamery: klatki uszkodzone, zawieszenie strumienia | kontrola JPEG i jasności (`frames_bad`); brak klatek > 10 s | jak przy braku wykrycia / F1 | skutek dla misji jak F1 / F8 | testy jedn. |
 | 4.1 zawieszenie procesu detekcji | heartbeat starszy niż 5 s (`VISION_HANG`) | zabicie procesu, bez restartu; punkty zapasowe (albo cele sprzed awarii, jeśli wiarygodne) | zawieszony proces nie odda wyniku | **F5 (SITL)** ✅ + test z prawdziwym procesem |
 | 4.1 awaria procesu detekcji | proces nie żyje (`VISION_CRASH`) | jw. | jw. | testy jedn. (wyjątek, `exit 1`) |
-| 4.1 limit czasu na wynik | termin w DROP_UPDATE (≤ 10 s, rezerwa 10 s autopilota) | brakujące cele — punkty zapasowe (`NO_RESULT_BY_DEADLINE`) | karta: misja nie może czekać w nieskończoność | F1, F7, F8 (SITL) |
+| 4.1 limit czasu na wynik | termin w DROP_UPDATE (≤ 10 s, rezerwa 10 s autopilota) | brakujące cele — punkty zapasowe | karta: misja nie może czekać w nieskończoność | F1, F7, F8 (SITL) |
 | 4.1 brak jednego celu / cel niewiarygodny | brak klasy albo pewność < 0,5, R95 > 10 m, < 2 obserwacji, poza strefą | ten cel z wizji + punkt zapasowy drugiego | karta 4.1; ładunek w połowie strefy, gdzie cel najbardziej prawdopodobny | **F7 (SITL)** ✅ |
 | 4.1 brak obu celów | brak obu klas | oba punkty zapasowe | karta 4.1: ładunki zawsze zrzucone | **F8 (SITL)** ✅ |
 | 4.2 niska bateria (Etap 2) | `SYS_STATUS` < 10,8 V przez 2 s; autopilot: 10,5 V przez 10 s | `DO_LAND_START` (przerwanie, powrót, lądowanie) | dwie warstwy: program reaguje pierwszy, autopilot działa także bez programu | SITL Etapu 2: lądowanie na pasie |
@@ -353,10 +355,13 @@ Kryterium błędu trafienia: ≤ 5 m. Lądowanie: przyziemienie na pasie we wszy
 ### 9.2. Integracja
 Źródło: `etap2/runs/<przebieg>/integration.md`, [rozdział „Integracja”](rozdzialy/integracja.md). SITL ×4, bez wiatru.
 
-| lot | przelot | zdjęcia (podane / przetworzone) | manekin z wizji: vs Etap 1 (R95, obs.) | namiot z wizji: vs Etap 1 (R95, obs.) | decyzja | przewidywany błąd trafienia | lądowanie, czas misji | kryteria |
-|---|---|---|---|---|---|---|---|---|
-| I1 | `zdjecia2` | 125 / 113 | 0,5 m (5,5 m, 3) | 0,1 m (5,0 m, 6) | oba z wizji, 26 s przed końcem przeszukiwania | 0,5 / 1,5 m | na pasie, 559 s | ✅ wszystkie |
-| I2 | `zdjecia3` | 117 / 116 | 0,1 m (5,2 m, 3) | 0,3 m (5,7 m, 2) | oba z wizji, 26 s przed końcem przeszukiwania | 0,4 / 0,8 m | na pasie, 552 s | ✅ wszystkie |
+| lot | zdjęcia podane / przetworzone | manekin z wizji vs Etap 1 | namiot z wizji vs Etap 1 | błąd trafienia (przewidywany) | wynik |
+|---|---|---|---|---|---|
+| I1 (zdjecia2) | 125 / 113 | 0,5 m (R95 5,5 m, 3 obs.) | 0,1 m (R95 5,0 m, 6 obs.) | 0,5 i 1,5 m | ✅ wszystkie kryteria |
+| I2 (zdjecia3) | 117 / 116 | 0,1 m (R95 5,2 m, 3 obs.) | 0,3 m (R95 5,7 m, 2 obs.) | 0,4 i 0,8 m | ✅ wszystkie kryteria |
+
+W obu lotach oba cele pochodzą z wizji, decyzja zapadła 26 s czasu autopilota przed końcem przeszukiwania (bez
+czekania), samolot wylądował na pasie i został rozbrojony (misja 559 s i 552 s czasu autopilota).
 
 Kryteria ustalone przed lotami (`etap3/config.yaml`): sukces misji, oba cele z wizji, cel z wizji ≤ R95 + 2 m od celu
 Etapu 1, przewidywany błąd trafienia ≤ 5 m, decyzja przed końcem przeszukiwania.
@@ -365,13 +370,17 @@ Etapu 1, przewidywany błąd trafienia ≤ 5 m, decyzja przed końcem przeszukiw
 Źródło: [`etap3/results/FAILSAFE.md`](../etap3/results/FAILSAFE.md). Czas od wejścia w SEARCH (s rzeczywiste, ×4 =
 czas autopilota).
 
-| lot | awaria | wykrycie | decyzja / źródło celów | zrzucono oba | przewidywany błąd trafienia | lądowanie |
-|---|---|---|---|---|---|---|
-| F1 | brak klatek od początku | `CAMERA_NO_FRAMES` po 10,0 s | oba punkty zapasowe (termin, ~10 s autopilota przed końcem przeszukiwania) | ✅ | 0,8 / 1,1 m | ✅ na pasie |
-| F5 | zawieszenie detekcji | `VISION_HANG` 4,9 s po zawieszeniu, proces zabity | oba punkty zapasowe, bez czekania | ✅ | 0,3 / 0,0 m | ✅ |
-| F7 | brak namiotu | namiot: brak wykrycia | manekin z wizji (1,0 m od Etapu 1) + punkt zapasowy namiotu | ✅ | 0,9 / 0,3 m | ✅ |
-| F8 | brak obu celów | brak wykrycia | oba punkty zapasowe (termin) | ✅ | 1,4 / 0,1 m | ✅ |
-| F10 | niska bateria | 10,27 V < 10,8 V przez 2 s | przerwanie, `DO_LAND_START`; nadzór wizji kończy pracę | — (przed zrzutem) | — | ✅ na pasie (kod 2) |
+| lot | awaria | wykrycie | decyzja (źródło celów) | zrzuty, błąd trafienia | lądowanie |
+|---|---|---|---|---|---|
+| F1 | brak klatek od początku | brak klatek po 10,0 s | oba punkty zapasowe (po terminie) | oba: 0,8 i 1,1 m | ✅ na pasie |
+| F5 | zawieszenie detekcji | brak heartbeatu 4,9 s, proces zabity | oba punkty zapasowe, bez czekania | oba: 0,3 i 0,0 m | ✅ na pasie |
+| F7 | brak namiotu | namiot niewykryty | manekin z wizji + punkt zapasowy namiotu | oba: 0,9 i 0,3 m | ✅ na pasie |
+| F8 | brak obu celów | oba niewykryte | oba punkty zapasowe (po terminie) | oba: 1,4 i 0,1 m | ✅ na pasie |
+| F10 | niska bateria | 10,27 V < 10,8 V przez 2 s | przerwanie misji, powrót nad pas | brak (przerwanie przed zrzutem) | ✅ na pasie |
+
+Kody w logu: F1 `CAMERA_NO_FRAMES`, F5 `VISION_HANG`, F7 `FALLBACK_TENT`, F8 `FALLBACK_MANNEQUIN` i `FALLBACK_TENT`
+(oba z `NO_RESULT_BY_DEADLINE`), F10 `FAILSAFE BATERIA` i `MAV_CMD_DO_LAND_START` (przyjęte); po przerwaniu nadzór
+wizji kończy pracę. Wszystkie kryteria lotów spełnione.
 
 Testy jednostkowe nadzoru, wstrzykiwania i integracji: 63 (`etap3/tests`), w tym zawieszenie i awaria prawdziwego
 procesu wizji; testy Etapu 1 i 2 przechodzą bez zmian zachowania (68 i 101 w Linuksie; na Windows 89 z Etapu 2, bo

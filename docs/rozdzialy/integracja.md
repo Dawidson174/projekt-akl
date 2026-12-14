@@ -9,19 +9,14 @@ etap3/run_integrated.sh --dataset zdjecia2 --speedup 4 --map --name I1
 
 ## 1. Architektura
 
-```
-            program misji (proces główny, etap2/mission_runner.py)                 proces wizji (spawn)
- ┌───────────────────────────────────────────────────────────────────┐       ┌──────────────────────────────┐
- │ maszyna stanów Etapu 2  ──step()──>  VisionTargets.tick()          │       │ etap3/vision_worker.py       │
- │   SEARCH:  ReplayFrameSource ── Frame ───────────────────────────────queue──> detekcja (etap1 detect.py)  │
- │            (pozycja z SITL -> zdjęcie)                             │       │ geolokalizacja (geo.py + MC) │
- │   co krok: VisionSupervisor.poll() <── VisionStatus (heartbeat) ────queue─── łączenie (fuse.py, przyrost.)│
- │                                    <── VisionResult (cele) ─────────────── │                              │
- │   DROP_UPDATE: VisionSupervisor.decide() -> TargetDecision         │       └──────────────────────────────┘
- │            -> MissionBuilder.replace_tail -> upload v2 (MAVLink)   │
- └──────────────┬────────────────────────────────────────────────────┘
-                │ MAVLink UDP 14551 (program)      SITL ArduPlane; MAVProxy / QGC na UDP 14550
-```
+![Architektura: kamera, proces wizji, nadzór, program misji i autopilot](../img/architektura.svg)
+
+Program misji (proces główny, `etap2/mission_runner.py`) w każdym kroku pętli woła `VisionTargets.tick()`: w SEARCH
+kamera (`ReplayFrameSource`) wybiera zdjęcie według pozycji samolotu z SITL i wysyła `Frame` kolejką do procesu
+wizji; nadzór (`VisionSupervisor.poll()`) odbiera `VisionStatus` (heartbeat) i `VisionResult` (cele). Proces wizji
+(`etap3/vision_worker.py`, `spawn`) liczy detekcję, geolokalizację z Monte Carlo i łączenie przyrostowo. W DROP_UPDATE
+`VisionSupervisor.decide()` zwraca `TargetDecision`, a `MissionBuilder.replace_tail` liczy ogon v2 wgrywany przez
+MAVLink (UDP 14551). MAVProxy i QGroundControl: UDP 14550.
 
 | element | plik | proces | rola |
 |---|---|---|---|
@@ -101,10 +96,16 @@ zdjęciach. Danych nie poprawiamy; raport podaje obie odległości (wizja vs Eta
 
 ## 6. Wyniki
 
-| lot | przelot | wynik | klatki (ze zdjęciem / przetworzone / odrzucone) | cele z wizji vs Etap 1 | źródło celów | przewidywany błąd trafienia |
-|---|---|---|---|---|---|---|
-| I1 | `zdjecia2` | ✅ wszystkie kryteria; kod 0: start, oba zrzuty, lądowanie na pasie, rozbrojenie (`etap2/runs/20261214_221530_I1`) | 125 / 113 / 12 (12 = zdjęcia odrzucone filtrem Etapu 1: AGL, przechylenie) | manekin 0,5 m (R95 5,5 m, 3 obs.), namiot 0,1 m (R95 5,0 m, 6 obs.) | oba z wizji; decyzja 26 s autopilota przed końcem przeszukiwania, bez czekania (oba cele już wiarygodne) | 0,5 m (namiot), 1,5 m (manekin; zwolnienie w przerwie telemetrii, ocena z `.BIN`) |
-| I2 | `zdjecia3` | ✅ wszystkie kryteria; kod 0 (`etap2/runs/20261214_222935_I2`) | 117 / 116 / 1 | manekin 0,1 m (R95 5,2 m, 3 obs.), namiot 0,3 m (R95 5,7 m, 2 obs.) | oba z wizji; decyzja 26 s autopilota przed końcem przeszukiwania, bez czekania | 0,4 m (manekin), 0,8 m (namiot) |
+| lot | wynik | zdjęcia (podane / przetworzone / odrzucone) | cele z wizji vs Etap 1 | błąd trafienia (przewidywany) |
+|---|---|---|---|---|
+| I1 (zdjecia2) | ✅ wszystkie kryteria, kod 0 | 125 / 113 / 12 | manekin 0,5 m (R95 5,5 m, 3 obs.), namiot 0,1 m (R95 5,0 m, 6 obs.) | namiot 0,5 m, manekin 1,5 m |
+| I2 (zdjecia3) | ✅ wszystkie kryteria, kod 0 | 117 / 116 / 1 | manekin 0,1 m (R95 5,2 m, 3 obs.), namiot 0,3 m (R95 5,7 m, 2 obs.) | manekin 0,4 m, namiot 0,8 m |
+
+Przebiegi: `etap2/runs/20261214_221530_I1`, `etap2/runs/20261214_222935_I2`. W obu lotach oba cele pochodzą z wizji,
+decyzja zapadła 26 s czasu autopilota przed końcem przeszukiwania bez czekania (oba cele już wiarygodne), samolot
+wystartował, zrzucił oba ładunki i wylądował na pasie z rozbrojeniem. Odrzucone zdjęcia (12 w I1) to zdjęcia
+odrzucone filtrem Etapu 1 (AGL, przechylenie). W I1 zwolnienie 2 wypadło w chwilowej przerwie telemetrii programu,
+więc jego ocena pochodzi z logu `.BIN` autopilota.
 
 Wspólne warunki: bez wiatru, ArduPlane SITL 4.8.0-dev (5b556d3f) w WSL2/Ubuntu 24.04, `--speedup 4`. Odległość
 pozycji zdjęcia od samolotu w SITL: mediana 4,5 m (I1) i 4,2 m (I2), maksimum < 30 m (limit `replay_max_dist_m`).
