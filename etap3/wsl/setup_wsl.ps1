@@ -1,4 +1,4 @@
-# Windows: WSL2 + Ubuntu 24.04 dla projektu (SITL ArduPilota działa w Linuksie, jak na macOS).
+﻿# Windows: WSL2 + Ubuntu 24.04 dla projektu (SITL ArduPilota działa w Linuksie, jak na macOS).
 #   powershell -ExecutionPolicy Bypass -File etap3\wsl\setup_wsl.ps1
 # Wymaga: włączonej wirtualizacji i funkcji "Platforma maszyny wirtualnej" (wsl --install, potem restart Windows).
 # Tworzy w Ubuntu użytkownika "akl" (sudo bez hasła, tylko na potrzeby tej maszyny deweloperskiej), ustawia sieć WSL

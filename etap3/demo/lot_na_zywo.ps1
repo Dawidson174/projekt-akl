@@ -1,4 +1,4 @@
-# Lot na żywo do pokazu (Windows + WSL2): SITL z mapą i konsolą MAVProxy, program misji z wizją, raport.
+﻿# Lot na żywo do pokazu (Windows + WSL2): SITL z mapą i konsolą MAVProxy, program misji z wizją, raport.
 #   powershell -ExecutionPolicy Bypass -File etap3\demo\lot_na_zywo.ps1                 # I1, x4
 #   powershell -ExecutionPolicy Bypass -File etap3\demo\lot_na_zywo.ps1 -Lot F5          # awaria: zawieszenie detekcji
 #   powershell -ExecutionPolicy Bypass -File etap3\demo\lot_na_zywo.ps1 -Lot F7 -Speedup 8
@@ -12,6 +12,7 @@ param(
     [string]$Distro = "Ubuntu-24.04"
 )
 $ErrorActionPreference = "Stop"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8   # polskie znaki z logu WSL
 $flags = @{
     "I1" = "--dataset zdjecia2"; "I2" = "--dataset zdjecia3";
     "F1" = "--dataset zdjecia2 --inject-no-frames-s 0"; "F5" = "--dataset zdjecia2 --inject-detector-hang-s 0";
