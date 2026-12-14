@@ -56,6 +56,7 @@ class VisionTargets:
         self.search_started = False
         self.clock0 = None            # (time.time(), t_boot_s) na początku SEARCH - stosunek czasu autopilota
         self.start_state = cfg3["camera"].get("start_state", "SEARCH")
+        self.ended = None                         # stan programu misji, w którym przeszukiwanie przerwano przed decyzją
         self.res = {"t": [], "cpu_pct": [], "rss_mb": []}     # zasoby procesu wizji w locie (profilowanie, karta rozdz. 6)
         self._res_last = 0.0
         self._ps = None
@@ -90,8 +91,8 @@ class VisionTargets:
         return min(max(ds / dr, 0.5), 50.0)
 
     def tick(self, runner):
-        if self.client is None or self.decision is not None:
-            return                                # po decyzji wizja nie jest już potrzebna (proces zatrzymany)
+        if self.client is None or self.decision is not None or self.ended:
+            return                                # po decyzji / przerwaniu wizja nie jest już potrzebna
         try:
             self.client.poll()
             if not self.search_started and runner.state == self.start_state:
@@ -102,6 +103,13 @@ class VisionTargets:
                 self.client.arm_faults(now)       # ten sam t0 w procesie wizji
                 self.sup.start(now)
             if not self.search_started:
+                return
+            if runner.state not in ("SEARCH", "DROP_UPDATE"):
+                # misja przerwana przed decyzją (np. failsafe baterii, karta 4.2): zrzutu nie będzie, nadzór kończy
+                self.ended = runner.state
+                log.warning(f"Misja opuściła przeszukiwanie przed decyzją o celach (stan {runner.state}) - nadzór "
+                            f"wizji kończy pracę, proces wizji zatrzymany")
+                self.client.stop()
                 return
             if runner.state in ("SEARCH", "DROP_UPDATE") and runner.tel.lat is not None and self.decision is None:
                 t = runner.tel
@@ -230,8 +238,10 @@ class VisionTargets:
              "targets": comp, "releases": [
                  {k: r.get(k) for k in ("payload", "target", "target_source", "impact_miss_m")}
                  for r in runner.result.get("releases", runner.drop.releases if runner.drop else [])],
-             "exit": runner.result.get("exit")}
-        s["criteria"] = self.criteria(s)
+             "exit": runner.result.get("exit"), "final_state": runner.state,
+             "mission_failsafe": [f.get("type") for f in runner.result.get("failsafe", [])],
+             "ended_before_decision": self.ended, "injected": self.inj.cfg.active}
+        s["criteria"] = criteria(self.c, s)
         return s
 
     def _reference(self) -> dict:
@@ -241,56 +251,6 @@ class VisionTargets:
         d = json.loads(p.read_text(encoding="utf-8"))
         return {t["class"]: {"lat": t["lat"], "lon": t["lon"], "r95_m": t.get("r95_m")} for t in d.get("targets", [])
                 if not t.get("fallback")}
-
-    def criteria(self, s: dict) -> list[dict]:
-        c = self.c["criteria"]
-        out = []
-
-        def add(name, ok, detail):
-            out.append({"criterion": name, "ok": ok, "detail": detail})
-
-        if c.get("mission_success"):
-            add("misja zakończona sukcesem (kod 0)", s["exit"] == 0, f"kod {s['exit']}")
-        injected = self.inj.cfg.active
-        dec = s["decision"]
-        if c.get("vision_both_targets"):
-            if injected:
-                add("oba cele z wizji", None, "nie dotyczy: przebieg z wstrzykniętą awarią")
-            else:
-                ok = bool(dec) and all(dec["source"][k] == "vision" for k in CLASSES)
-                add("oba cele z wizji", ok, "brak decyzji" if not dec else str(dec["source"]))
-        tol = float(c.get("ref_tolerance_extra_m", 2.0))
-        for k in CLASSES:
-            row = s["targets"][k]
-            if row.get("source") != "vision":
-                if not injected:
-                    add(f"{CLASS_PL[k]}: cel z wizji <= R95 + {tol:g} m od Etapu 1", False,
-                        "cel nie pochodzi z wizji")
-                continue
-            if "vision_vs_etap1_m" not in row:
-                add(f"{CLASS_PL[k]}: cel z wizji <= R95 + {tol:g} m od Etapu 1", None, "brak referencji Etapu 1")
-                continue
-            lim = row["vision"]["r95_m"] + tol
-            add(f"{CLASS_PL[k]}: cel z wizji <= R95 + {tol:g} m od Etapu 1", row["vision_vs_etap1_m"] <= lim,
-                f"{row['vision_vs_etap1_m']:.1f} m (limit {lim:.1f} m)")
-        lim = float(c.get("predicted_miss_max_m", 5.0))
-        rel = s["releases"]
-        if len(rel) < 2:
-            add(f"przewidywany błąd trafienia <= {lim:g} m", False, f"zwolnień {len(rel)} < 2")
-        else:
-            miss = [r.get("impact_miss_m") for r in rel]
-            ok = all(m is not None and m <= lim for m in miss)
-            add(f"przewidywany błąd trafienia <= {lim:g} m", ok,
-                ", ".join("-" if m is None else f"{m:.1f} m" for m in miss))
-        if c.get("decision_before_search_end"):
-            if not dec:
-                add("decyzja przed końcem przeszukiwania", False, "brak decyzji")
-            else:
-                ok = dec.get("prefix_len") is not None and dec["mission_seq"] < dec["prefix_len"]
-                add("decyzja przed końcem przeszukiwania", ok,
-                    f"punkt misji {dec['mission_seq']} (koniec przeszukiwania {dec.get('prefix_len')}), "
-                    f"do końca ~{dec['time_left_search_s']:.1f} s")
-        return out
 
     @staticmethod
     def report_md(s: dict) -> str:
@@ -332,3 +292,83 @@ class VisionTargets:
             L.append(f"| {c['criterion']} | {'✅' if c['ok'] else ('—' if c['ok'] is None else '❌ NIESPEŁNIONE')} | "
                      f"{c['detail']} |")
         return "\n".join(L) + "\n"
+
+
+def criteria(cfg3: dict, s: dict) -> list[dict]:
+    c = cfg3["criteria"]
+    out = []
+
+    def add(name, ok, detail):
+        out.append({"criterion": name, "ok": ok, "detail": detail})
+
+    aborted = s.get("exit") == 2 or bool(s.get("ended_before_decision"))
+    if aborted:
+        # przerwanie przez failsafe (karta 4.2): oceniane jest przerwanie i lądowanie, nie zrzut
+        ok = s.get("exit") == 2 and s.get("final_state") == "LANDED"
+        add("przerwanie misji przez failsafe i lądowanie na pasie (kod 2)", ok,
+            f"kod {s.get('exit')}, stan {s.get('final_state')}, failsafe: {', '.join(s.get('mission_failsafe') or []) or '-'}")
+        for name in ("oba cele z wizji", "przewidywany błąd trafienia", "decyzja przed końcem przeszukiwania"):
+            add(name, None, "nie dotyczy: misja przerwana przed zrzutem")
+        return out
+    if c.get("mission_success"):
+        add("misja zakończona sukcesem (kod 0)", s["exit"] == 0, f"kod {s['exit']}")
+    injected = bool(s.get("injected"))
+    dec = s["decision"]
+    if c.get("vision_both_targets"):
+        if injected:
+            add("oba cele z wizji", None, "nie dotyczy: przebieg z wstrzykniętą awarią")
+        else:
+            ok = bool(dec) and all(dec["source"][k] == "vision" for k in CLASSES)
+            add("oba cele z wizji", ok, "brak decyzji" if not dec else str(dec["source"]))
+    tol = float(c.get("ref_tolerance_extra_m", 2.0))
+    for k in CLASSES:
+        row = s["targets"][k]
+        if row.get("source") != "vision":
+            if not injected:
+                add(f"{CLASS_PL[k]}: cel z wizji <= R95 + {tol:g} m od Etapu 1", False,
+                    "cel nie pochodzi z wizji")
+            continue
+        if "vision_vs_etap1_m" not in row:
+            add(f"{CLASS_PL[k]}: cel z wizji <= R95 + {tol:g} m od Etapu 1", None, "brak referencji Etapu 1")
+            continue
+        lim = row["vision"]["r95_m"] + tol
+        add(f"{CLASS_PL[k]}: cel z wizji <= R95 + {tol:g} m od Etapu 1", row["vision_vs_etap1_m"] <= lim,
+            f"{row['vision_vs_etap1_m']:.1f} m (limit {lim:.1f} m)")
+    lim = float(c.get("predicted_miss_max_m", 5.0))
+    rel = s["releases"]
+    if len(rel) < 2:
+        add(f"przewidywany błąd trafienia <= {lim:g} m", False, f"zwolnień {len(rel)} < 2")
+    else:
+        miss = [r.get("impact_miss_m") for r in rel]
+        ok = all(m is not None and m <= lim for m in miss)
+        add(f"przewidywany błąd trafienia <= {lim:g} m", ok,
+            ", ".join("-" if m is None else f"{m:.1f} m" for m in miss))
+    if c.get("decision_before_search_end"):
+        if not dec:
+            add("decyzja przed końcem przeszukiwania", False, "brak decyzji")
+        else:
+            ok = dec.get("prefix_len") is not None and dec["mission_seq"] < dec["prefix_len"]
+            add("decyzja przed końcem przeszukiwania", ok,
+                f"punkt misji {dec['mission_seq']} (koniec przeszukiwania {dec.get('prefix_len')}), "
+                f"do końca ~{dec['time_left_search_s']:.1f} s")
+    return out
+
+
+
+def finalize_report(rdir: Path, cfg3: dict | None = None) -> dict | None:
+    """Po raporcie Etapu 2: oceny zrzutów z report_summary.json (dla zwolnień w przerwie danych - z logu .BIN)
+    zamiast orientacyjnych ocen programu, ponowne kryteria i integration.md."""
+    rdir = Path(rdir)
+    pi, pr = rdir / "integration.json", rdir / "report_summary.json"
+    if not pi.exists() or not pr.exists():
+        return None
+    s = json.loads(pi.read_text(encoding="utf-8"))
+    rel = json.loads(pr.read_text(encoding="utf-8")).get("releases") or []
+    if rel:
+        s["releases"] = [{k: r.get(k) for k in ("payload", "target", "target_source", "impact_miss_m", "state_source")}
+                         for r in rel]
+    s["criteria"] = criteria(cfg3 or load_config(), s)
+    pi.write_text(json.dumps(s, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
+    (rdir / "integration.md").write_text(VisionTargets.report_md(s), encoding="utf-8")
+    log.info(f"Raport integracji uzupełniony ocenami zrzutów z raportu Etapu 2: {rdir / 'integration.md'}")
+    return s

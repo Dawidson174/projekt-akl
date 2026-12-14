@@ -284,3 +284,39 @@ def test_vision_resources_sampling(tmp_path):
         vt._sample_resources(1000.0 + 1.1 * k)
     r = vt.resources()
     assert r["samples"] == 3 and r["rss_max_mb"] > 10 and r["cpu_max_pct"] >= 0
+
+
+def test_abort_before_decision_stops_supervision(tmp_path):  # F10: failsafe baterii w czasie przeszukiwania
+    vt = VisionTargets(load_config(), make_dataset(tmp_path), FaultConfig(),
+                       worker_factory=lambda a, c: FakeClient(a, c, need=10 ** 6))
+    r = FakeRunner(tmp_path)
+    r.provider = vt
+    vt.start(r)
+    r.state = "SEARCH"
+    r.step()
+    r.state = "ABORT_RTL_LAND"
+    for _ in range(5):
+        r.tel.t_boot_s += 30.0
+        vt.tick(r)
+    assert vt.ended == "ABORT_RTL_LAND" and vt.client.stopped and not vt.sup.flags
+    r.state, r.result["exit"], r.result["releases"] = "LANDED", 2, []
+    r.result["failsafe"] = [{"type": "battery_low"}]
+    s = vt.finish(r)
+    crit = {c["criterion"]: c["ok"] for c in s["criteria"]}
+    assert crit["przerwanie misji przez failsafe i lądowanie na pasie (kod 2)"] is True
+    assert crit["oba cele z wizji"] is None and crit["przewidywany błąd trafienia"] is None
+
+
+def test_finalize_report_uses_stage2_release_assessment(tmp_path):
+    from etap3.integration import finalize_report
+    vt, r, d, s = run_flight(tmp_path)
+    s["releases"][1]["impact_miss_m"] = 8.8                       # ocena orientacyjna (przerwa danych)
+    (tmp_path / "integration.json").write_text(json.dumps(s), encoding="utf-8")
+    (tmp_path / "report_summary.json").write_text(json.dumps({"releases": [
+        {"payload": 1, "target": "tent", "impact_miss_m": 0.5, "state_source": "program"},
+        {"payload": 2, "target": "mannequin", "impact_miss_m": 0.3, "state_source": ".BIN"}]}), encoding="utf-8")
+    f = finalize_report(tmp_path)
+    crit = {c["criterion"]: c for c in f["criteria"]}
+    assert crit["przewidywany błąd trafienia <= 5 m"]["ok"] is True
+    assert "0.3 m" in crit["przewidywany błąd trafienia <= 5 m"]["detail"]
+    assert "NIESPEŁNIONE" not in (tmp_path / "integration.md").read_text(encoding="utf-8")

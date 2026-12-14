@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
 from etap2 import mission_runner  # noqa: E402
 
 from . import faults  # noqa: E402
-from .integration import VisionTargets, cfg_path, load_config  # noqa: E402
+from .integration import VisionTargets, cfg_path, finalize_report, load_config  # noqa: E402
 
 
 def resolve_dataset(name: str, cfg3: dict) -> Path:
@@ -40,10 +40,19 @@ def build_parser():
 
 
 def main(argv=None) -> int:
+    made = {}
+
     def factory(a, cfg, rdir):
         cfg3 = load_config(a.etap3_config)
+        made.update(rdir=rdir, cfg3=cfg3)
         return VisionTargets(cfg3, resolve_dataset(a.dataset, cfg3), faults.from_args(a))
-    return mission_runner.main(argv, provider_factory=factory, parser=build_parser())
+    code = mission_runner.main(argv, provider_factory=factory, parser=build_parser())
+    if made:
+        try:
+            finalize_report(made["rdir"], made["cfg3"])     # oceny zrzutów z raportu Etapu 2 (.BIN)
+        except Exception as e:
+            print(f"Uzupełnienie raportu integracji nieudane: {e!r}", file=sys.stderr)
+    return code
 
 
 if __name__ == "__main__":
