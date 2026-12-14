@@ -374,7 +374,8 @@ czas autopilota).
 | F10 | niska bateria | 10,27 V < 10,8 V przez 2 s | przerwanie, `DO_LAND_START`; nadzór wizji kończy pracę | — (przed zrzutem) | — | ✅ na pasie (kod 2) |
 
 Testy jednostkowe nadzoru, wstrzykiwania i integracji: 63 (`etap3/tests`), w tym zawieszenie i awaria prawdziwego
-procesu wizji; testy Etapu 1 i 2 bez zmian (68 i 89).
+procesu wizji; testy Etapu 1 i 2 przechodzą bez zmian zachowania (68 i 101 w Linuksie; na Windows 89 z Etapu 2, bo
+12 testów wymaga basha albo SITL).
 
 ### 9.4. Profilowanie
 Rozdz. 6: inferencja detektora zoptymalizowana (−42% CPU na zdjęcie albo −27% RAM i 2× szybszy start, te same
