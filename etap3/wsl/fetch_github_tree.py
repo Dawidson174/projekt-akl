@@ -61,7 +61,8 @@ def fetch(repo: str, sha: str, dest: Path, tarball: Path | None = None, depth: i
     if not gm.exists():
         return
     cp = configparser.ConfigParser()
-    cp.read_string(gm.read_text(encoding="utf-8"))
+    # wcięcia w .gitmodules bywają spacjami: configparser czytałby je jako kontynuację poprzedniej wartości
+    cp.read_string("\n".join(l.strip() for l in gm.read_text(encoding="utf-8").splitlines()))
     for sec in cp.sections():
         path, url = cp[sec].get("path"), cp[sec].get("url")
         sub_repo = repo_of(url or "")
