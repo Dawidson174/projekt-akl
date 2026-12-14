@@ -123,7 +123,7 @@ class VisionTargets:
         now = self.clock()
         rate = self._rate(runner)
         left_sim = runner._time_left_search()
-        dl = self.sup.deadline(now, left_sim / rate)
+        dl = self.sup.deadline(now, left_sim, rate)
         t0 = now
         while not self.sup.ready(self.clock(), self.client.result, dl):
             runner.step()

@@ -194,6 +194,8 @@ def test_deadline_bounded_by_time_left(sup):
     assert sup.deadline(2000.0, 100.0) == pytest.approx(2000.0 + DEFAULTS["decision_max_wait_s"])
     assert sup.deadline(2000.0, 15.0) == pytest.approx(2000.0 + 15.0 - 6.0 - 4.0)
     assert sup.deadline(2000.0, 3.0) == pytest.approx(2000.0)
+    # SITL x4: zapas 30 - 10 = 20 s czasu autopilota = 5 s rzeczywistych
+    assert sup.deadline(2000.0, 30.0, rate=4.0) == pytest.approx(2005.0)
 
 
 def test_ready_conditions(sup):

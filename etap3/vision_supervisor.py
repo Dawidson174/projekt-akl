@@ -199,12 +199,16 @@ class VisionSupervisor:
             self._fail(now, h, f"brak stanu procesu wizji od {now - self.t_start:.1f} s; {info}")
         return h
 
-    def deadline(self, now: float, time_left_s: float) -> float:
+    def deadline(self, now: float, time_left_s: float, rate: float = 1.0) -> float:
         """Termin decyzji (ten sam zegar co now): najwyżej decision_max_wait_s, i tak, by przed końcem
-        przeszukiwania zostało update_min_time_left_s + plan_margin_s na liczenie i wgranie ogona."""
-        spare = float(time_left_s) - self.c["update_min_time_left_s"] - self.c["plan_margin_s"]
+        przeszukiwania zostało update_min_time_left_s + plan_margin_s na liczenie i wgranie ogona.
+        time_left_s i rezerwy w sekundach czasu autopilota; rate = czas autopilota / czas rzeczywisty (SITL
+        --speedup), więc czekanie (sekundy rzeczywiste) = zapas / rate."""
+        rate = max(float(rate), 1e-3)
+        spare = (float(time_left_s) - self.c["update_min_time_left_s"] - self.c["plan_margin_s"]) / rate
         wait = max(0.0, min(self.c["decision_max_wait_s"], spare))
-        log.info(f"Nadzór wizji: termin decyzji za {wait:.1f} s (do końca przeszukiwania ~{time_left_s:.1f} s)")
+        log.info(f"Nadzór wizji: termin decyzji za {wait:.1f} s (do końca przeszukiwania ~{time_left_s:.1f} s "
+                 f"czasu autopilota, stosunek czasów {rate:.2f})")
         return now + wait
 
     def ready(self, now: float, result, deadline: float) -> bool:
