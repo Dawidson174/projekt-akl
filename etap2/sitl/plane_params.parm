@@ -1,0 +1,83 @@
+# Parametry symulacji ArduPlane SITL dla Etapu 2 projektu AKL (produkt "konfiguracja środowiska SITL i parametry
+# symulacji"). Ładowane przez sitl/start_sitl.sh: sim_vehicle.py --add-param-file=sitl/plane_params.parm -w
+# (warstwa nad Tools/autotest/models/plane.parm; przy -w EEPROM jest czyszczony, więc obowiązuje dokładnie ten zestaw).
+# Nazwy parametrów sprawdzone w działającym SITL: ArduPlane V4.8.0-dev (5b556d3f) - np. AIRSPEED_CRUISE (nie
+# TRIM_ARSPD_CM), ROLL_LIMIT_DEG (nie LIM_ROLL_CD), LAND_PITCH_DEG (nie LAND_PITCH_CD).
+# Program weryfikuje kluczowe wartości po połączeniu (PREFLIGHT) i przerywa misję przy rozbieżności.
+
+# --- Prędkości (karta rozdz. 6: 12-20 m/s, nominalnie 14 m/s) -----------------------------------------------
+AIRSPEED_CRUISE  14      # prędkość przelotowa = prędkość planowania trasy (rozstaw zdjęć, R_min = 34,6 m)
+AIRSPEED_MIN     12      # dolna granica z karty; TECS nie zejdzie poniżej (zapas nad przeciągnięciem modelu)
+AIRSPEED_MAX     20      # górna granica z karty
+TECS_LAND_ARSPD  12      # prędkość podejścia do lądowania (najmniejsza dopuszczalna => krótszy dobieg)
+TRIM_THROTTLE    35      # ciąg przelotowy dla 14 m/s (plane.parm: 50 dla 22 m/s); TECS koryguje resztę
+
+# --- Przechylenie i nawigacja ------------------------------------------------------------------------------------
+ROLL_LIMIT_DEG   30      # maks. przechylenie z założeń planera (R_min = V^2/(g tan 30) = 34,6 m przy 14 m/s)
+NAVL1_PERIOD     12      # okres L1 (plane.parm: 15) - ciaśniejsze śledzenie łuków spirali (R 42,9 m przy 25 deg)
+NAVL1_DAMPING    0.85    # tłumienie L1 (domyślnie 0,75; opis parametru: +0,05 przy przeregulowaniu toru). Po wyjściu
+                         # z pętli spirali samolot przestrzeliwał pas o 10-14 m (coverage_diag, scenariusz 01); 0,85
+                         # zmniejsza przeregulowanie: dziury w środku strefy 174 -> 7 m2, pokrycie 98,6 -> 99,4%
+                         # (runs/*_cov_AC_l1tlum), bez wpływu na zrzut (błąd zwolnienia <= 0,4 m) i lądowanie
+WP_RADIUS        15      # promień "skrętu z wyprzedzeniem" (plane.parm: 50). Punkty na łukach co 25 m - przy 50 m
+                         # autopilot ścinałby zakręty o cały punkt. Dla punktów na jednej prostej ArduPlane i tak
+                         # skaluje go do 0 (turn_distance * kąt/90), a D1/D2 mają własny promień w param2 misji.
+WP_LOITER_RAD    40      # promień krążenia (LOITER/RTL bez lądowania) - nieco powyżej R_min
+
+# --- Start (NAV_TAKEOFF) ------------------------------------------------------------------------------------------
+TKOFF_ROTATE_SPD 11      # rozbieg z kołami na pasie do 11 m/s, dopiero wtedy rotacja (start wzdłuż osi pasa)
+TKOFF_THR_MAX    70      # maks. ciąg na starcie: model SITL "plane" ma duży nadmiar mocy (dobrany do 22 m/s); przy
+                         # 100% prędkość po oderwaniu dochodziła do 26,5 m/s (> AIRSPEED_MAX 20, zakres 12-20 m/s z karty)
+TKOFF_OPTIONS    1       # ciąg na starcie z TECS (czujnik prędkości) między TKOFF_THR_MIN i TKOFF_THR_MAX
+TKOFF_THR_MIN    40      # minimalny ciąg na starcie (pewne wznoszenie)
+TKOFF_LVL_ALT    10      # poziomowanie skrzydeł poniżej 10 m (brak skrętu nisko)
+
+# --- Lądowanie (NAV_LAND poprzedzone DO_LAND_START) -------------------------------------------------------------
+LAND_FLARE_ALT   3       # wyrównanie od 3 m
+LAND_FLARE_SEC   2       # albo 2 s przed przyziemieniem (wcześniejsze z dwóch)
+LAND_PITCH_DEG   1       # pochylenie w wyrównaniu (plane.parm: 1)
+LAND_PF_ALT      10      # przed-wyrównanie: zmniejszenie prędkości od 10 m
+LAND_DISARMDELAY 3       # automatyczne rozbrojenie 3 s po przyziemieniu (warunek LANDED programu)
+TECS_LAND_SINK   0.25    # opadanie w wyrównaniu [m/s]
+RTL_AUTOLAND     2       # RTL (np. awaryjny) => skok wprost do sekwencji DO_LAND_START, lądowanie na pasie
+RTL_ALTITUDE     50      # wysokość powrotu, gdy RTL nie znajdzie sekwencji lądowania
+
+# --- Zrzut ładunku: DO_SET_SERVO działa tylko na wyjściach z funkcją 0/1/RCIN (AP_ServoRelayEvents) ---------------
+SERVO6_FUNCTION  0       # ładunek 1 (pierwsze zwolnienie, D1)
+SERVO6_TRIM      1100    # zaczep zamknięty
+SERVO7_FUNCTION  0       # ładunek 2 (drugie zwolnienie, D2)
+SERVO7_TRIM      1100
+
+# --- Kamera: wyzwalanie co odległość z misji (DO_SET_CAM_TRIGG_DIST), zapis CAM w .BIN, CAMERA_FEEDBACK ----------
+CAM1_TYPE        1       # wyzwalanie przez wyjście serwa
+SERVO8_FUNCTION  10      # wyjście 8 = wyzwalacz kamery
+CAM_MAX_ROLL     10      # bez zdjęć przy przechyleniu > 10 deg (kadry ukośne nie liczą się do pokrycia)
+
+# --- Bateria i failsafe (karta 4.2) - warstwa autopilota ------------------------------------------------------------
+BATT_MONITOR     4       # analogowe napięcie + prąd (symulowane: SIM_BATT_VOLTAGE)
+BATT_LOW_VOLT    10.5    # próg niskiego napięcia (program reaguje wcześniej: 10.8 V, config failsafe.battery_low_volt)
+BATT_LOW_TIMER   10      # napięcie poniżej progu przez 10 s => failsafe
+BATT_FS_LOW_ACT  2       # Land: skok do DO_LAND_START i lądowanie na pasie (gdy brak sekwencji => RTL)
+BATT_CRT_VOLT    10.0    # krytyczne napięcie
+BATT_FS_CRT_ACT  2       # też Land (sekwencja lądowania na pasie)
+FS_GCS_ENABL     0       # brak failsafe GCS: misja w autopilocie jest zawsze kompletna (bezpieczny ogon), więc
+                         # utrata łącza z programem/GCS nie przerywa misji
+FS_SHORT_ACTN    0       # utrata RC w AUTO: kontynuuj misję
+FS_LONG_ACTN     0
+
+# --- Środowisko symulacji ---------------------------------------------------------------------------------------------
+SIM_TERRAIN      1       # ziemia symulatora z bazy terenu autopilota = NMT GUGiK (sitl/work/terrain/*.DAT generowane przez
+                         # start_sitl.sh z tej samej siatki, której używa program). Z płaskim terenem (0) samolot uderzał
+                         # w ziemię 5 m nad punktem NAV_LAND (pas ma spadek 0,7%) - pierwszy lot, docs/opis_etap2.md
+TERRAIN_ENABLE   1       # baza terenu autopilota (tylko dla świata SITL; misja w ramce względnej z korektą NMT w programie)
+TERRAIN_SPACING  25      # odstęp siatki = krok siatki NMT w programie (config terrain.step_m)
+TERRAIN_OPTIONS  1       # bez pobierania SRTM przez MAVLink: wyłącznie dane z NMT (brak mieszania źródeł)
+SIM_WIND_SPD     0       # wiatr bazowy 0; wiatr symulatora z config.yaml (sitl.wind, null = sekcja wind) dopisuje
+SIM_WIND_DIR     0       # sitl_launch (sitl/work/wind.parm) - scenariusze z wiatrem: scenarios/overlays/*.yaml
+SIM_WIND_TURB    0
+SIM_WIND_T       1       # bez profilu przyziemnego: pełny wiatr także na rozbiegu i przy przyziemieniu (warunek ostrzejszy
+                         # niż w rzeczywistości, gdzie wiatr przy ziemi słabnie)
+SIM_WIND_TC      1       # stała czasowa zmiany wiatru [s] (domyślnie 5): wiatr włączany tuż przed uzbrojeniem
+                         # (config sitl.wind.hold_until_arm) ma być pełny, zanim zacznie się rozbieg
+SIM_BATT_VOLTAGE 12.6    # bateria 3S naładowana; test failsafe: obniżenie parametrem w locie (run_scenarios.sh)
+LOG_DISARMED     0       # dataflash .BIN tylko od uzbrojenia (log lotu)

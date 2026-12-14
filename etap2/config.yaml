@@ -1,0 +1,339 @@
+# Konfiguracja Etapu 2 projektu AKL - wszystkie parametry poza danymi od prowadzącego (te są wyłącznie
+# w mission_input.yaml). Kod nie zawiera współrzędnych ani stałych misji. Ścieżki względem etap2/.
+# Kotwice (&...) pozwalają używać tych samych wartości w kilku sekcjach bez powtarzania liczb.
+
+paths:
+  input: mission_input.yaml          # domyślny plik wejściowy (nadpisywany argumentem --input)
+  runs_dir: runs                     # przebiegi: runs/<YYYYMMDD_HHMMSS>[_nazwa]/ (logi, misje, raport)
+  terrain_cache: data/terrain.json   # cache NMT: data/terrain_<skrót klucza>.json (osobny plik na każdą siatkę)
+  etap1_dir: ../etap1                # Etap 1: kod (import) i kalibracja montażu kamery data/mount_calibration.json
+
+# --- Platforma (karta rozdz. 6) ----------------------------------------------------------------------
+platform:
+  agl_m: &agl 50.0                   # wysokość lotu nad terenem (przeszukiwanie, przelot zrzutowy)
+  speed_min_ms: &v_min 12.0          # zakres prędkości platformy (= AIRSPEED_MIN/MAX w plane_params.parm)
+  speed_max_ms: &v_max 20.0
+  speed_nominal_ms: &v_nom 14.0      # prędkość przelotowa (= AIRSPEED_CRUISE)
+  bank_max_deg: &bank 30.0           # maks. przechylenie (= ROLL_LIMIT_DEG) => R_min = V^2/(g tan) = 34.6 m
+  plan_bank_deg: &plan_bank 25.0     # przechylenie do planowania łuków Dubinsa: R = 42,9 m przy 14 m/s. Rezerwa 5 deg
+                                     # do limitu autopilota (30 deg) na korekty L1: przy 30 deg (R = 34,6 m) w locie
+                                     # SITL przechylenie było na limicie przez 27% przeszukiwania, odchylenie od łuków do 57 m
+  plan_wind_turns: true              # łuki trasy (zadanej NAD ZIEMIĄ) dla największej prędkości nad ziemią w zakręcie V + w:
+                                     # R = (V+w)^2/(g tan 25): 42,9 m bez wiatru, 70,9 m przy 4 m/s, 96,4 m przy 7 m/s; proste
+                                     # poza strefą x (V+w)/V; prędkość zrzutu zadawana dopiero na prostej zrzutowej. Wcześniej
+                                     # R = 42,9 m przy każdym wietrze: loty 10-13 pokrycie 81,8-96,9%, zrzut 1 w locie 13 9,0 m
+                                     # (przechylenie na limicie, wejście na pas / prostą jeszcze w zakręcie). Przeszukiwanie i
+                                     # przelot: wiatr znany przed startem (sekcja wind, w SITL SIM_WIND_*); zrzut i lądowanie:
+                                     # szacunek autopilota. Tylko siła wiatru, więc błąd kierunku prognozy nie szkodzi
+
+# --- Walidacja danych wejściowych (karta 3, Etap 2: dane od prowadzącego) -----------------------------
+validation:
+  max_corner_angle_dev_deg: 10.0     # maks. odchyłka kąta narożnika od 90 deg ("zbliżony do prostokąta")
+  max_side_diff_pct: 15.0            # maks. różnica długości boków przeciwległych [% dłuższego]
+  min_runway_length_m: 80.0          # krótszy pas => błąd (start/lądowanie niewykonalne)
+  min_runway_width_m: 5.0
+  max_runway_zone_dist_m: 3000.0     # odległość pas-strefa (najbliższe punkty) większa => błąd (przelot)
+  min_runway_zone_dist_m: 0.0        # pas nachodzący na strefę (odległość 0) => WARNING
+
+# --- Teren (NMT) ----------------------------------------------------------------------------------------
+terrain:
+  source: dem                        # dem = NMT GUGiK (etap1.src.geo.Terrain, cache) | flat = stała wysokość
+  flat_msl_m: null                   # wysokość terenu dla source=flat [m n.p.m.]
+  step_m: 25.0                       # krok siatki NMT
+  margin_m: 600.0                    # margines siatki wokół pasa i strefy (podejście, wznoszenie, zakręty)
+  correction_threshold_m: 1.0        # |teren(punkt) - teren(home)| > próg => korekta wysokości względnej punktu
+
+# --- Wiatr znany przed lotem (prognoza / pomiar na lotnisku) ---------------------------------------------------
+# Na sprzęcie: kierunek startu i misja v1. W locie zapas, gdy szacunek autopilota (wind_estimate) jest niedostępny lub
+# niewiarygodny. W SITL kierunek startu bierze się z SIM_WIND_* autopilota (tryb testowy, wind.py); wiatr symulatora
+# ustawia sitl.wind (null = ta sekcja).
+wind:
+  speed_ms: 0.0
+  from_deg: 0.0                      # kierunek, Z KTÓREGO wieje (konwencja meteorologiczna i SIM_WIND_DIR)
+  prefer_headwind_above_ms: 3.0      # wiatr >= próg: start i lądowanie pod wiatr; poniżej: wybór z geometrii
+
+# --- Szacunek wiatru z autopilota (komunikat WIND) do planu przelotu zrzutowego i lądowania (pkt 4 poprawek) --------
+# Progi ustalone 04.12 PRZED lotami z wiatrem (lot bez wiatru, SITL: średni szacunek 0,04 m/s, RMS w oknie 0,04 m/s).
+wind_estimate:
+  use_autopilot: true                # DROP_UPDATE: wiatr z autopilota (false = zawsze sekcja wind)
+  avg_window_s: 60.0                 # średnia wektorowa z ostatnich ... s przeszukiwania (WIND 1 Hz => ~60 próbek)
+  min_samples: 30                    # mniej próbek w oknie (np. przerwa łącza) => szacunek niedostępny -> sekcja wind
+  max_rms_ms: 1.0                    # rozrzut w oknie (RMS odchyłek wektorów od średniej) większy => szacunek niewiarygodny
+                                     # -> sekcja wind. 1 m/s błędu wiatru wzdłuż kursu to ~3,5 m błędu trafienia: 3,0 m
+                                     # z prędkości nad ziemią (prędkość względem powietrza zadana z błędnego wiatru, czas
+                                     # spadania 3,35 s) + 0,5 m dryfu ładunku; w poprzek ~0,4 m (sam dryf ładunku)
+  min_valid_ms: 0.5                  # średnia poniżej progu => 0 (szum szacunku)
+
+# --- Start ------------------------------------------------------------------------------------------------
+takeoff:
+  pitch_deg: 15.0                    # NAV_TAKEOFF param1: minimalne pochylenie podczas wznoszenia (nadmiar mocy -> wysokość)
+  alt_m: 25.0                        # NAV_TAKEOFF: wysokość względna końca startu (dalej wznoszenie na prostej)
+  climb_point_dist_m: 450.0          # punkt wznoszenia na przedłużeniu osi pasa (odległość od home)
+  turn_wp_spacing_m: 25.0            # punkty pośrednie na łukach dojścia Dubinsa do strefy
+  heading_tol_deg: 10.0              # kryterium: |kurs na rozbiegu - oś pasa|
+  roll_speed_min_ms: 4.0             # pomiar kursu rozbiegu: prędkość nad ziemią powyżej (kurs GPS wiarygodny)
+  roll_alt_max_m: 2.0                # ... i wysokość względna poniżej (koła jeszcze na pasie)
+  confirm_alt_m: 10.0                # potwierdzenie startu: wysokość względna >= ...
+  confirm_speed_ms: 10.0             # ... i prędkość względem powietrza >= ...
+
+# --- Przygotowanie przed startem (także kolejny lot na tym samym SITL / autopilocie bez restartu) --------------------
+preflight:
+  prearm_wait_s: 2.0                 # nasłuch komunikatów "PreArm: ..." po MAV_CMD_RUN_PREARM_CHECKS [s]
+  start_pos_tol_m: 10.0              # samolot przed startem: maks. odległość od środka pasa (home misji)
+  start_yaw_tol_deg: 10.0            # ... i maks. odchyłka odchylenia od kursu startu
+  sitl_start_where_stopped: true     # tylko SITL: kolejny lot na tym samym procesie SITL startuje tam, gdzie samolot
+                                     # stoi po poprzednim locie (na pasie, kursem wzdłuż osi): misja przeliczana z home
+                                     # w tym miejscu i kierunkiem startu = kurs samolotu. Na sprzęcie start poza środkiem
+                                     # pasa = błąd. (Odrzucone: restart autopilota - MAVProxy nie odzyskuje łącza i SITL
+                                     # staje; przestawienie skryptem Lua sim:set_pose - EKF nie zbiega po skoku pozycji)
+  min_takeoff_run_m: 300.0           # wymagany pas przed samolotem przy starcie poza środkiem pasa [m]
+  persist_params:                    # zapisywane do EEPROM w PREFLIGHT (PARAM_SET). AP_Landing_Slope po przyziemieniu
+                                     # przeładowuje je z EEPROM (load()); niezapisane wracają do wartości domyślnych
+                                     # modelu SITL (models/plane.parm: 22 m/s, 50%) - kolejny lot leciałby 22 m/s.
+                                     # Wartości muszą być równe tym w sitl/plane_params.parm.
+    AIRSPEED_CRUISE: *v_nom
+    TRIM_THROTTLE: 35
+
+# --- Lot testowy "krąg" (pierwszy lot w SITL: start, krąg, lądowanie - mission_runner --mission circuit) ---------
+circuit:
+  offset_m: 300.0                    # odcinek z wiatrem równoległy do pasa, po stronie strefy, w tej odległości od osi
+  extend_m: 150.0                    # odcinek kończy się tyle za końcem pasa
+
+# --- Przeszukiwanie (planer Etapu 1: etap1.src.search_planner) ------------------------------------------
+search:
+  pattern: spiral                    # spirala racetrack od środka strefy (decyzja z Etapu 1)
+  speed_ms: *v_nom
+  agl_m: *agl
+  turn_bank_deg: *plan_bank          # przechylenie w zakrętach trasy (promień zakrętu)
+  camera_long_side: auto             # auto = z kalibracji montażu Etapu 1 (rot90/rot270 => dłuższy bok wzdłuż lotu)
+  overlap_cross: 0.20                # nakładanie kadrów w poprzek trasy (min.); 0.30 w SITL: pokrycie 96,7 -> 97,3%
+                                     # kosztem trasy +28% (9 pasów zamiast 7) - nieopłacalne
+  overlap_along: 0.60                # nakładanie kolejnych kadrów wzdłuż trasy (min.)
+  photo_rate_hz: auto                # auto = z overlap_along i prędkości
+  max_useful_bank_deg: 10.0          # kadry przy większym przechyleniu nie liczą się do pokrycia (ukośne)
+  roll_rate_deg_s: 45.0              # szybkość zmiany przechylenia (model oceny pokrycia)
+  turn_margin_m: 35.0                # przedłużenie prostej poza strefę przed zakrętem. Przy 10 m (jak w Etapie 1) lot SITL
+                                     # dawał 92,5% pokrycia: luki 20-26% w skrajnych 20 m strefy (wejście w strefę jeszcze
+                                     # w przechyleniu po zakręcie, L1 zaczyna zakręt z wyprzedzeniem WP_RADIUS)
+  edge_margin_m: 5.0                 # kadr skrajnych pasów sięga tyle poza długą krawędź strefy (Etap 1: 0 = dokładnie do
+                                     # krawędzi); bez dokładania pasa, dopóki mieści się w luzie ostatniego odstępu (tu 5,9 m).
+                                     # Pkt 3: przy 0 brzeg długi dawał 554 z 951 m2 dziur (samolot wchodzi na skrajny pas
+                                     # przesunięty do 13 m); przy 5 m: 9 m2, trasa -0,3% (runs/*_cov_A_krawedz5)
+  loop_bank_deg: none                # przechylenie planowania pętli (połączenia, gdy odstęp pasów < 2R); none = turn_bank_deg.
+                                     # Pkt 3: 20 deg (R 54,9 m) zmniejszyło odchyłkę w pętlach, ale pogorszyło pokrycie
+                                     # (97,4 vs 98,6%) przy +6,7% czasu (runs/*_cov_AB_petle20) - odrzucone
+  turn_margin_entry_m: 60.0          # prosta przed wejściem nad strefę (po pętli); none = turn_margin_m. Pkt 3: przy 35 m
+                                     # samolot wlatywał nad strefę jeszcze w zakręcie (do 27 deg) i przesunięty (do 13 m);
+                                     # przy 60 m wchodzi z przechyleniem < 10 deg i odchyłką <= 4 m; trasa +5,5%
+  spiral_turn: left                  # kierunek okrążania spirali
+  first_leg_heading_deg: auto        # auto = zwrot pierwszego pasa dający krótszy przelot od pasa; albo kurs [deg]
+  skip_lanes: 2                      # (wymagane przez planer Etapu 1, nieużywane przy spirali)
+  coverage_grid_m: 1.0               # siatka oceny pokrycia
+  sample_step_m: 1.0                 # krok próbkowania trasy
+  turn_wp_spacing_m: 25.0            # punkty pośrednie misji na zakrętach (autopilot leci zaplanowanym łukiem)
+  camera_trigger: true               # DO_SET_CAM_TRIGG_DIST na początku i wyłączenie na końcu przeszukiwania
+
+# --- Kamera (karta rozdz. 6) - jak w etap1/config.yaml ----------------------------------------------------
+camera:
+  model: AR0234
+  width_px: 1920
+  height_px: 1200
+  pixel_size_um: 3.0
+  focal_mm: 8.0
+  mount:
+    variant: auto                    # auto = z etap1/data/mount_calibration.json
+
+# --- Ładunek i balistyka (etap1.src.ballistics) - jak w etap1/config.yaml --------------------------------
+payload:
+  mass_kg: 0.5
+  cd: 0.47
+  area_m2: 0.0079
+  air_density: 1.20
+  release_delay_s: 0.2               # opóźnienie mechanizmu zwolnienia (od zmiany wyjścia serwa)
+  dt_s: 0.001
+  wind_ne_ms: [0.0, 0.0]             # nadpisywane wiatrem z sekcji wind / z autopilota (WIND)
+  g: 9.80665
+
+# --- Przelot zrzutowy (etap1.src.drop_planner) + wyzwalanie w misji ----------------------------------------
+drop:
+  agl_m: *agl
+  speed_ms: *v_nom                   # prędkość przelotu zrzutowego względem ziemi
+  speed_min_ms: *v_min
+  speed_max_ms: *v_max
+  bank_max_deg: *plan_bank           # promień dojścia Dubinsa do prostej zrzutowej
+  straight_min_m: 150.0              # prosta przed D1 (~11 s, okres L1 12 s): przy 80 m zrzut 1 w locie SITL nastąpił
+                                     # z przechyleniem +10,5 deg i kursem 5,4 deg od planu (przewidywany błąd 5,9 m)
+  speed_change_ms2: 0.5              # przyspieszenie do planowania zmiany prędkości na prostej zrzutowej: prosta przed D1
+                                     # dłuższa o V * |prędkość zrzutu względem powietrza - przelotowa| / 0.5
+  straight_after_m: 30.0             # prosta za D2, zanim wolno zakręcić
+  min_release_interval_s: 1.0        # min. odstęp czasu między zwolnieniami
+  approach_headings_step_deg: 5.0    # krok kursu przy jednym punkcie zrzutu
+  accept_radius_m: 0                 # NAV_WAYPOINT param2 dla D1/D2. ArduPlane 4.8 (verify_nav_wp): 0 => promień =
+                                     # WP_RADIUS*|kąt zakrętu|/90 = 0 m dla E, D1, D2, X na jednej prostej, więc punkt
+                                     # osiąga wyłącznie przecięcie prostopadłej. Promień >= 1 m (najmniejszy jawny)
+                                     # zwalniał za wcześnie, gdy tor przechodził bliżej niż 1 m od punktu (lot SITL: -1,24 m)
+  update_delay_comp_s: 0.05          # ArduPlane wykonuje mission.update() w zadaniu navigate 10 Hz (Plane.cpp), więc
+                                     # zwolnienie następuje 0-100 ms po przecięciu linii D (średnio 50 ms): punkt D
+                                     # w misji przesunięty o V * 0.05 s do tyłu wzdłuż toru (0 = bez kompensacji)
+  payload_servos: [6, 7]             # wyjścia SERVOn ładunku 1 (pierwsze zwolnienie) i 2 (SERVOn_FUNCTION = 0)
+  servo_hold_pwm: 1100               # zaczep zamknięty
+  servo_release_pwm: 1900            # zaczep otwarty (zwolnienie)
+  release_window_max_s: 0.5          # okno wykrycia (ostatnia próbka "zamknięte" - pierwsza "otwarte"; normalnie 0,04 s) dłuższe
+                                     # = zwolnienie w czasie przerwy łącza: program nie zna chwili ani pozycji, raport ocenia
+                                     # zrzut ze stanu samolotu w logu .BIN (bez .BIN: trafienie niezaliczone)
+  update_items_before_end: 2         # podmiana ogona misji, gdy bieżący punkt = przedostatni punkt spirali
+  update_min_time_left_s: 6.0        # nie zaczynaj podmiany, gdy do końca przeszukiwania zostało mniej [s lotu]
+  # Prędkość względem powietrza na przelocie zrzutowym (pkt 4): plan zakłada speed_ms NAD ZIEMIĄ, więc przy wietrze
+  # DO_CHANGE_SPEED zadaje |V u - w|. ArduPlane 4.8 (Plane::do_change_speed) IGNORUJE prędkość spoza AIRSPEED_MIN..MAX
+  # (samolot zostałby przy 14 m/s względem powietrza: wiatr w plecy 4 m/s => 18 zamiast 14 m/s nad ziemią, ~13 m błędu).
+  # Planer sprawdza oba kierunki przelotu: najpierw te bez zmiany prędkości nad ziemią, potem najmniejsza zmiana
+  # (prędkość względem powietrza na granicy speed_min_ms / speed_max_ms), a przy równych - krótsza trasa.
+  speed_adjust_round_ms: 0.1         # zaokrąglenie skorygowanej prędkości nad ziemią (w stronę zakresu)
+  airspeed_warn_tol_ms: 0.5          # w locie: ostrzeżenie, gdy zmierzona prędkość względem powietrza na prostej
+                                     # zrzutowej wyjdzie poza speed_min_ms..speed_max_ms o więcej (wahania TECS)
+  second_pass: true                  # odstęp zwolnień < min_release_interval_s także przy najmniejszej dopuszczalnej
+                                     # prędkości => drugi przelot (pętla na tę samą prostą); false = błąd planu
+                                     # (ogon zapasowy v1)
+
+# --- Lądowanie ---------------------------------------------------------------------------------------------------
+landing:
+  approach_alt_m: 30.0               # wysokość nad progiem: odcinek wyrównania i początek ścieżki schodzenia
+  glide_slope_deg: 6.0               # kąt ścieżki schodzenia => długość = approach_alt / tan(kąt)
+  lineup_m: 150.0                    # prosta przed ścieżką schodzenia (ustalenie toru na osi pasa)
+  touchdown_from_threshold_m: 30.0   # punkt NAV_LAND na osi pasa, odległość od progu
+  rollout_m: 40.0                    # od punktu NAV_LAND do zatrzymania (zapas pasa). Zmierzone w SITL (lot testowy,
+                                     # .BIN): przyziemienie 14 m PRZED NAV_LAND, zatrzymanie 10,7 m ZA nim (dobieg 24,7 m)
+  end_margin_m: 10.0                 # wymagany zapas do końca pasa po dobiegu
+  touchdown_agl_m: 0.8               # przyziemienie: wysokość nad terenem (NMT) poniżej (po wcześniejszym locie > 3 m)
+  touchdown_sink_ms: 0.3             # ... i prędkość opadania poniżej (koła na ziemi; w wyrównaniu ~1 m/s)
+  stopped_speed_ms: 0.5              # potwierdzenie zatrzymania: prędkość nad ziemią poniżej przez 1 s
+                                     # i EXTENDED_SYS_STATE.landed_state = ON_GROUND
+
+# --- Failsafe (karta rozdz. 4) ---------------------------------------------------------------------------------
+failsafe:
+  battery_low_volt: 10.8             # próg programu (SYS_STATUS) - wyższy niż BATT_LOW_VOLT autopilota (10.5 V)
+  battery_debounce_s: 2.0            # napięcie poniżej progu nieprzerwanie przez ... [s czasu autopilota]
+  link_timeout_s: 3.0                # brak HEARTBEAT autopilota dłużej => utrata łącza, ponowne łączenie
+  link_reconnect_period_s: 2.0
+  link_lost_max_s: 300.0             # po tym czasie bez łącza program kończy pracę (autopilot kończy misję sam)
+
+# --- Łącze MAVLink programu (komputer pokładowy) -------------------------------------------------------------------
+connection:
+  url: udpin:127.0.0.1:14551         # SITL SERIAL1 -> udpclient:127.0.0.1:14551 (osobny port, niezależny od MAVProxy)
+  source_system: 245                 # id systemu programu (MAVProxy/QGC używają 255)
+  source_component: 191              # MAV_COMP_ID_ONBOARD_COMPUTER
+  heartbeat_hz: 1.0                  # własny HEARTBEAT programu (typ ONBOARD_CONTROLLER)
+
+streams:                             # SET_MESSAGE_INTERVAL na łączu programu [Hz]
+  GLOBAL_POSITION_INT: 10
+  ATTITUDE: 10
+  VFR_HUD: 5
+  SYS_STATUS: 2
+  BATTERY_STATUS: 1
+  SERVO_OUTPUT_RAW: 25               # chwila zmiany wyjścia serwa zrzutu (40 ms = 0,56 m przy 14 m/s); ArduPlane
+                                     # odrzuca > 40 Hz (cap_message_interval: 800 / okres pętli 20 ms)
+  MISSION_CURRENT: 2
+  GPS_RAW_INT: 2
+  EKF_STATUS_REPORT: 1
+  EXTENDED_SYS_STATE: 2
+  WIND: 1
+  SYSTEM_TIME: 1
+
+# --- Limity czasu: komunikacja w sekundach rzeczywistych, fazy lotu w sekundach czasu autopilota ------------------
+timeouts:
+  connect_s: 60.0                    # pierwszy HEARTBEAT autopilota
+  preflight_s: 180.0                 # fix GPS 3D + gotowość EKF + brak błędów pre-arm
+  param_s: 2.0                       # odpowiedź PARAM_VALUE
+  param_retries: 3
+  command_ack_s: 3.0                 # COMMAND_ACK
+  command_retries: 3
+  upload_item_s: 2.0                 # brak MISSION_REQUEST w tym czasie => ponowienie
+  upload_retries: 3                  # ponowienia całego uploadu
+  download_item_s: 2.0
+  arm_s: 60.0                        # uzbrojenie i tryb AUTO (z ponowieniami komend)
+  takeoff_s: 120.0                   # [czas autopilota] od uzbrojenia do potwierdzenia startu
+  transit_s: 300.0                   # [czas autopilota] przelot do strefy
+  search_s: 900.0                    # [czas autopilota] przeszukiwanie
+  drop_update_compute_s: 20.0        # [s rzeczywiste] liczenie przelotu zrzutowego
+  drop_pass_s: 400.0                 # [czas autopilota] dojście + przelot zrzutowy
+  landing_s: 600.0                   # [czas autopilota] od początku lądowania do przyziemienia
+  landed_confirm_s: 60.0             # [czas autopilota] przyziemienie -> zatrzymanie i rozbrojenie
+
+# --- Logowanie (karta rozdz. 5) ---------------------------------------------------------------------------------------
+logging:
+  track_hz: 2.0                      # ślad lotu do track.csv (ograniczona częstotliwość)
+  console_level: INFO
+
+# --- SITL (sitl_launch.py / sitl/start_sitl.sh) ---------------------------------------------------------------------
+sitl:
+  ardupilot_dir: ~/Documents/ArduPilot
+  vehicle: ArduPlane
+  frame: plane                       # model fizyczny SITL (Tools/autotest/models/plane.parm)
+  param_file: sitl/plane_params.parm # parametry symulacji (--add-param-file), uzasadnienie w pliku
+  work_dir: sitl/work                # katalog roboczy SITL: eeprom.bin, logs/*.BIN, mav.tlog
+  speedup: 1                         # --speedup (scenariusze: run_scenarios.sh --speedup N)
+  wipe_eeprom: true                  # -w: czysty EEPROM => parametry tylko z plików .parm
+  program_serial: SERIAL1            # port SITL dla programu (udpclient na connection.url)
+  gcs_out: 127.0.0.1:14550           # MAVProxy --out: QGroundControl / MAVProxy map do prezentacji
+  terrain_from_nmt: true             # baza terenu SITL (work_dir/terrain/*.DAT) z NMT programu - świat symulatora = NMT
+  terrain_spacing_m: 25              # = TERRAIN_SPACING w plane_params.parm
+  terrain_check_tol_m: 0.6           # PREFLIGHT: |teren SITL - NMT| w punktach kontrolnych (kwantyzacja 1 m bazy)
+  start_timeout_s: 90.0
+  extra_params: {}                   # dodatkowe parametry SITL (nakładki wariantów, np. NAVL1_PERIOD); sitl_launch zapisuje
+                                     # je do work_dir/extra.parm, PREFLIGHT sprawdza ich wartości w autopilocie
+  wind:                              # wiatr RZECZYWISTY symulatora (SIM_WIND_*; work_dir/wind.parm). null = sekcja wind.
+    speed_ms: null                   # Scenariusze z wiatrem (scenarios/overlays/*.yaml) ustawiają go przy prognozie
+    from_deg: null                   # wind.speed_ms = 0, więc plan przelotu zrzutowego i lądowania musi wziąć wiatr
+    turbulence: 0.0                  # z autopilota (SIM_WIND_* program czyta tylko w trybie testowym: kierunek startu
+                                     # i ocena trafienia). SIM_WIND_TURB [m/s]; profil pionowy: SIM_WIND_T w plane_params.parm
+    hold_until_arm: true             # SITL startuje z SIM_WIND_SPD 0, a program włącza wiatr tuż przed uzbrojeniem = samolot
+                                     # trzymany na osi pasa do startu. Powód: model SITL na ziemi zeruje prędkość kątową w
+                                     # każdym kroku, ale obrót z tego kroku zostaje (SIM_Aircraft.cpp, FWD_ONLY), więc stojący
+                                     # samolot "pełznie" pod wiatr ~0,2 deg/s (lot 20261204_115746: +10 deg przed uzbrojeniem),
+                                     # a NAV_TAKEOFF trzyma kurs z początku rozbiegu. Rozbieg odbywa się przy PEŁNYM wietrze.
+    settle_s: 4.0                    # czas autopilota od włączenia wiatru do uzbrojenia (SIM_WIND_TC 1 s => 98% prędkości)
+
+# --- Testy w SITL (wstrzykiwanie awarii - tylko z opcją programu, nigdy w zwykłym przebiegu) -----------------------------
+sitl_tests:
+  battery_fail_volt: 10.3            # SIM_BATT_VOLTAGE po awarii: < próg programu (10.8) i < BATT_LOW_VOLT (10.5),
+                                     # > BATT_CRT_VOLT (10.0) - sprawdzany failsafe "niski", nie "krytyczny"
+  battery_fail_after_search_s: 40.0  # run_scenarios.sh: po tylu sekundach przeszukiwania
+  battery_nominal_volt: 12.6         # PREFLIGHT w SITL: przywrócenie SIM_BATT_VOLTAGE po wcześniejszym teście baterii
+  geometry_scenarios:                # make_scenarios (pkt 5): położenie celów; pas, strefa i punkty zapasowe jak w 01
+    close_targets_m: 13.0            # 04: namiot 13 m od manekina na linii manekin-namiot z 01: 0,93 s przy 14 m/s
+                                     # < min_release_interval_s => planer obniża prędkość nad ziemią (13 m/s)
+    very_close_targets_m: 6.0        # 05: 6 m: nawet przy najmniejszej prędkości (12 m/s względem powietrza) 0,5 s < 1 s
+                                     # => drugi przelot (drop.second_pass)
+    edge_inset_m: 2.0                # 06: namiot z 01 rzutowany na najbliższy dłuższy bok strefy, 2 m do środka
+    perpendicular_sep_m: 60.0        # 07: oba cele na prostej prostopadłej do dłuższego boku przez środek strefy,
+                                     # 60 m od siebie (strefa ma ~120 m szerokości)
+    missing_target: tent             # 08: w danych tylko manekin (targets.tent: null) => namiot na punkt zapasowy
+  wind_scenarios:                    # make_scenarios (pkt 4.3): wejście = scenariusz 01, nakładka sitl.wind (prognoza bez
+                                     # zmian, 0). Kierunek "skąd" = kurs przelotu zrzutowego 01 bez wiatru + rel_deg
+                                     # (0 = czołowy, 90 = z prawej burty, 180 = w plecy - planer musi odwrócić przelot)
+    - {name: 10_wiatr_boczny_4ms, speed_ms: 4.0, rel_deg: 90.0, turbulence: 0.0}
+    - {name: 11_wiatr_czolowy_4ms, speed_ms: 4.0, rel_deg: 0.0, turbulence: 0.0}
+    - {name: 12_wiatr_w_plecy_4ms, speed_ms: 4.0, rel_deg: 180.0, turbulence: 0.0}
+    - {name: 13_wiatr_7ms_45st, speed_ms: 7.0, rel_deg: 225.0, turbulence: 0.0}   # 45° od tyłu z lewej: w plecy 4,9 m/s
+    - {name: 14_wiatr_boczny_4ms_turb2, speed_ms: 4.0, rel_deg: 90.0, turbulence: 2.0}   # jak 10 + SIM_WIND_TURB 2 (pkt 6)
+
+# --- Kryteria testów integracyjnych (ustalone przed lotami, nie dopasowywane do wyników) --------------------------------
+criteria:
+  takeoff_heading_tol_deg: 10.0      # kurs rozbiegu vs oś pasa
+  releases_required: 2               # dwa zwolnienia
+  predicted_miss_max_m: 5.0          # przewidywany punkt uderzenia (z rzeczywistego stanu) vs cel. Wiatr w modelu: w SITL
+                                     # rzeczywisty wiatr symulatora (SIM_WIND_*, tam ładunek naprawdę by spadł); poza SITL -
+                                     # wiatr z planu. Druga kolumna raportu: z wiatrem oszacowanym (ustalone 04.12 przed
+                                     # lotami z wiatrem; bez wiatru obie wartości są równe)
+  release_along_max_m: 3.0           # pozycja zwolnienia vs D1/D2 wzdłuż toru
+  release_cross_max_m: 5.0           # ... w poprzek toru
+  landed_on_runway: true             # przyziemienie i zatrzymanie w wielokącie pasa
+  disarmed: true                     # rozbrojenie po lądowaniu
+  # pkt 3 (pokrycie), ustalone 04.12 przed lotami wariantów - nie dopasowywane do wyników:
+  coverage_min_pct: 99.0             # rzeczywiste pokrycie strefy ze śladu .BIN (kadry z |przechyleniem| <= max_useful_bank_deg)
+  search_time_base_s: 283.5          # czas przeszukiwania przed poprawkami (SEARCH + DROP_UPDATE, czas autopilota, od 1. do
+                                     # ostatniego punktu spirali): scenariusz 01 runs/20261203_191718_01_dane_wejsciowe
+                                     # (259,0 + 24,5 s; tyle samo w lot9_misja_margines i 230656_ponowny_lot_1)
+  search_time_increase_max_pct: 20.0 # dopuszczalne wydłużenie czasu przeszukiwania względem search_time_base_s
+                                     # Obowiązuje KAŻDY pełny lot, także z wiatrem (07.12: usunięty wyjątek search_time_max_wind_ms,
+                                     # dodany 04.12 po ustaleniu kryterium - ukrywał jego niespełnienie w lotach 10-13)

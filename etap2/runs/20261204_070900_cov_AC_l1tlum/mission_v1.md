@@ -1,0 +1,116 @@
+# Misja v1: ogon zapasowy: zrzut na punkty zapasowe + lądowanie
+
+Home (środek pasa): 52.2350805, 16.2409717, 94.40 m n.p.m. Wysokości (ALT) względem home (MAV_FRAME_GLOBAL_RELATIVE_ALT), AGL z NMT. Prefiks (identyczny we wszystkich wersjach): elementy 0-71, ogon: 72-103.
+
+| nr | komenda | p1 | p2 | p3 | p4 | lat | lon | ALT [m] | AGL [m] | korekta NMT [m] | faza | rola |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2350805 | 16.2409717 | 94.4 | 0.0 |  | home | home = środek geometryczny pasa (wysokość MSL z NMT) |
+| 1 | NAV_TAKEOFF | 15 | 0 | 0 | 0 | 0.0000000 | 0.0000000 | 25.0 |  |  | start | start z pasa kursem 286.1 deg (kurs z ustawienia samolotu w SITL), pochylenie min. 15 deg, do 25 m |
+| 2 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2362006 | 16.2346424 | 45.6 | 50.0 | -4.4 | wznoszenie | punkt wznoszenia na przedłużeniu osi pasa, 450 m od środka pasa - bez skrętu na małej wysokości |
+| 3 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2362918 | 16.2343835 | 45.5 | 50.0 | -4.5 | przelot do strefy | przelot do strefy: Dubins RSL (R=42.9 m) |
+| 4 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2364461 | 16.2342225 | 45.5 | 50.0 | -4.5 | przelot do strefy | przelot do strefy: Dubins RSL (R=42.9 m) |
+| 5 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2366286 | 16.2341959 | 45.1 | 50.0 | -4.9 | przelot do strefy | przelot do strefy: Dubins RSL (R=42.9 m) |
+| 6 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2367980 | 16.2343096 | 45.3 | 50.0 | -4.7 | przelot do strefy | przelot do strefy: Dubins RSL (R=42.9 m) |
+| 7 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2369160 | 16.2345379 | 45.5 | 50.0 | -4.5 | przelot do strefy | przelot do strefy: Dubins RSL (R=42.9 m) |
+| 8 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2376667 | 16.2370092 | 47.5 | 50.0 | -2.5 | przelot do strefy | przelot do strefy: Dubins RSL (R=42.9 m) |
+| 9 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2377836 | 16.2372363 | 47.6 | 50.0 | -2.4 | przelot do strefy | przelot do strefy: Dubins RSL (R=42.9 m) |
+| 10 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2379515 | 16.2373506 | 47.6 | 50.0 | -2.4 | przelot do strefy | przelot do strefy: Dubins RSL (R=42.9 m) |
+| 11 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2381330 | 16.2373266 | 47.7 | 50.0 | -2.3 | przelot do strefy | przelot do strefy: Dubins RSL (R=42.9 m) |
+| 12 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2382873 | 16.2371696 | 47.6 | 50.0 | -2.4 | przelot do strefy | przelot do strefy: Dubins RSL (R=42.9 m) |
+| 13 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2383802 | 16.2369147 | 47.4 | 50.0 | -2.6 | przeszukiwanie | spirala: pas 0 start |
+| 14 | DO_SET_CAM_TRIGG_DIST | 14.4 | 0 | 1 | 0 |  |  |  |  |  | przeszukiwanie | włącz wyzwalanie kamery co 14.4 m (0.97 Hz przy 14.0 m/s) |
+| 15 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2392018 | 16.2325448 | 44.6 | 50.0 | -5.4 | przeszukiwanie | spirala: pas 0 koniec |
+| 16 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2392902 | 16.2322974 | 44.4 | 50.0 | -5.6 | przeszukiwanie | spirala: zakręt -> pas 1 |
+| 17 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2396071 | 16.2319377 | 43.9 | 50.0 | -6.1 | przeszukiwanie | spirala: zakręt -> pas 1 |
+| 18 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2396866 | 16.2316201 | 43.6 | 50.0 | -6.4 | przeszukiwanie | spirala: zakręt -> pas 1 |
+| 19 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2396517 | 16.2312818 | 43.4 | 50.0 | -6.6 | przeszukiwanie | spirala: zakręt -> pas 1 |
+| 20 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2395128 | 16.2310240 | 43.5 | 50.0 | -6.5 | przeszukiwanie | spirala: zakręt -> pas 1 |
+| 21 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2393114 | 16.2309237 | 43.8 | 50.0 | -6.2 | przeszukiwanie | spirala: zakręt -> pas 1 |
+| 22 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2391077 | 16.2310109 | 44.0 | 50.0 | -6.0 | przeszukiwanie | spirala: zakręt -> pas 1 |
+| 23 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2389626 | 16.2312595 | 44.3 | 50.0 | -5.7 | przeszukiwanie | spirala: zakręt -> pas 1 |
+| 24 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2389195 | 16.2315953 | 44.4 | 50.0 | -5.6 | przeszukiwanie | spirala: zakręt -> pas 1 |
+| 25 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2390587 | 16.2321824 | 44.5 | 50.0 | -5.5 | przeszukiwanie | spirala: zakręt -> pas 1 |
+| 26 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2390470 | 16.2324683 | 44.7 | 50.0 | -5.3 | przeszukiwanie | spirala: pas 1 start |
+| 27 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2382254 | 16.2368381 | 47.4 | 50.0 | -2.6 | przeszukiwanie | spirala: pas 1 koniec |
+| 28 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2381548 | 16.2370525 | 47.5 | 50.0 | -2.5 | przeszukiwanie | spirala: zakręt -> pas 2 |
+| 29 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2378944 | 16.2374291 | 47.7 | 50.0 | -2.3 | przeszukiwanie | spirala: zakręt -> pas 2 |
+| 30 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2378367 | 16.2377394 | 47.8 | 50.0 | -2.2 | przeszukiwanie | spirala: zakręt -> pas 2 |
+| 31 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2378819 | 16.2380552 | 48.1 | 50.0 | -1.9 | przeszukiwanie | spirala: zakręt -> pas 2 |
+| 32 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2380178 | 16.2382921 | 48.4 | 50.0 | -1.6 | przeszukiwanie | spirala: zakręt -> pas 2 |
+| 33 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2382082 | 16.2383868 | 48.6 | 50.0 | -1.4 | przeszukiwanie | spirala: zakręt -> pas 2 |
+| 34 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2384021 | 16.2383141 | 48.7 | 50.0 | -1.3 | przeszukiwanie | spirala: zakręt -> pas 2 |
+| 35 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2385479 | 16.2380934 | 48.5 | 50.0 | -1.5 | przeszukiwanie | spirala: zakręt -> pas 2 |
+| 36 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2386066 | 16.2377835 | 48.3 | 50.0 | -1.7 | przeszukiwanie | spirala: zakręt -> pas 2 |
+| 37 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2385198 | 16.2372337 | 47.7 | 50.0 | -2.3 | przeszukiwanie | spirala: zakręt -> pas 2 |
+| 38 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2385350 | 16.2369912 | 47.5 | 50.0 | -2.5 | przeszukiwanie | spirala: pas 2 start |
+| 39 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2393565 | 16.2326214 | 44.4 | 50.0 | -5.6 | przeszukiwanie | spirala: pas 2 koniec |
+| 40 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2394082 | 16.2324479 | 44.3 | 50.0 | -5.7 | przeszukiwanie | spirala: zakręt -> pas 3 |
+| 41 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2396142 | 16.2320362 | 43.9 | 50.0 | -6.1 | przeszukiwanie | spirala: zakręt -> pas 3 |
+| 42 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2396337 | 16.2316986 | 43.7 | 50.0 | -6.3 | przeszukiwanie | spirala: zakręt -> pas 3 |
+| 43 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2395424 | 16.2313939 | 43.6 | 50.0 | -6.4 | przeszukiwanie | spirala: zakręt -> pas 3 |
+| 44 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2393671 | 16.2312109 | 43.9 | 50.0 | -6.1 | przeszukiwanie | spirala: zakręt -> pas 3 |
+| 45 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2391590 | 16.2312032 | 43.9 | 50.0 | -6.1 | przeszukiwanie | spirala: zakręt -> pas 3 |
+| 46 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2389789 | 16.2313731 | 44.2 | 50.0 | -5.8 | przeszukiwanie | spirala: zakręt -> pas 3 |
+| 47 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2388792 | 16.2316708 | 44.5 | 50.0 | -5.5 | przeszukiwanie | spirala: zakręt -> pas 3 |
+| 48 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2389090 | 16.2322002 | 44.6 | 50.0 | -5.4 | przeszukiwanie | spirala: zakręt -> pas 3 |
+| 49 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2388922 | 16.2323917 | 44.7 | 50.0 | -5.3 | przeszukiwanie | spirala: pas 3 start |
+| 50 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2380706 | 16.2367615 | 47.2 | 50.0 | -2.8 | przeszukiwanie | spirala: pas 3 koniec |
+| 51 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2379104 | 16.2373007 | 47.6 | 50.0 | -2.4 | przeszukiwanie | spirala: zakręt -> pas 4 |
+| 52 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2379418 | 16.2376460 | 47.8 | 50.0 | -2.2 | przeszukiwanie | spirala: zakręt -> pas 4 |
+| 53 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2380816 | 16.2379106 | 48.1 | 50.0 | -1.9 | przeszukiwanie | spirala: zakręt -> pas 4 |
+| 54 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2382866 | 16.2380125 | 48.3 | 50.0 | -1.7 | przeszukiwanie | spirala: zakręt -> pas 4 |
+| 55 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2384933 | 16.2379201 | 48.3 | 50.0 | -1.7 | przeszukiwanie | spirala: zakręt -> pas 4 |
+| 56 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2386377 | 16.2376621 | 48.2 | 50.0 | -1.8 | przeszukiwanie | spirala: zakręt -> pas 4 |
+| 57 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2386898 | 16.2370678 | 47.6 | 50.0 | -2.4 | przeszukiwanie | spirala: pas 4 start |
+| 58 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2395113 | 16.2326980 | 44.2 | 50.0 | -5.8 | przeszukiwanie | spirala: pas 4 koniec |
+| 59 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2395166 | 16.2323612 | 44.1 | 50.0 | -5.9 | przeszukiwanie | spirala: zakręt -> pas 5 |
+| 60 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2394141 | 16.2320685 | 44.2 | 50.0 | -5.8 | przeszukiwanie | spirala: zakręt -> pas 5 |
+| 61 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2390119 | 16.2318974 | 44.4 | 50.0 | -5.6 | przeszukiwanie | spirala: zakręt -> pas 5 |
+| 62 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2388452 | 16.2320522 | 44.6 | 50.0 | -5.3 | przeszukiwanie | spirala: zakręt -> pas 5 |
+| 63 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2387451 | 16.2323189 | 44.9 | 50.0 | -5.1 | przeszukiwanie | spirala: pas 5 start |
+| 64 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2379236 | 16.2366886 | 47.1 | 50.0 | -2.9 | przeszukiwanie | spirala: pas 5 koniec |
+| 65 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2379169 | 16.2370155 | 47.3 | 50.0 | -2.7 | przeszukiwanie | spirala: zakręt -> pas 6 |
+| 66 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2380121 | 16.2373035 | 47.6 | 50.0 | -2.4 | przeszukiwanie | spirala: zakręt -> pas 6 |
+| 67 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2385579 | 16.2375672 | 48.1 | 50.0 | -1.9 | przeszukiwanie | spirala: zakręt -> pas 6 |
+| 68 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2387322 | 16.2374143 | 48.0 | 50.0 | -2.0 | przeszukiwanie | spirala: zakręt -> pas 6 |
+| 69 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2388369 | 16.2371406 | 47.7 | 50.0 | -2.3 | przeszukiwanie | spirala: pas 6 start |
+| 70 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2396584 | 16.2327709 | 44.1 | 50.0 | -5.9 | przeszukiwanie | spirala: pas 6 koniec |
+| 71 | DO_SET_CAM_TRIGG_DIST | 0 | 0 | 0 | 0 |  |  |  |  |  | przeszukiwanie | wyłącz wyzwalanie kamery (koniec przeszukiwania) |
+| 72 | DO_CHANGE_SPEED | 0 | 14 | -1 | 0 |  |  |  |  |  | dojście do przelotu zrzutowego | prędkość zrzutu: 14.0 m/s nad ziemią = 14.00 m/s względem powietrza |
+| 73 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2397259 | 16.2325627 | 45.9 | 52.0 |  | dojście do przelotu zrzutowego | dojście do prostej zrzutowej: Dubins RSL |
+| 74 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2401308 | 16.2317379 | 45.9 | 52.7 |  | dojście do przelotu zrzutowego | dojście do prostej zrzutowej: Dubins RSL |
+| 75 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2402094 | 16.2314533 | 45.9 | 52.9 |  | dojście do przelotu zrzutowego | dojście do prostej zrzutowej: Dubins RSL |
+| 76 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2401942 | 16.2311422 | 45.9 | 53.1 |  | dojście do przelotu zrzutowego | dojście do prostej zrzutowej: Dubins RSL |
+| 77 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2400888 | 16.2308815 | 45.9 | 53.2 |  | dojście do przelotu zrzutowego | dojście do prostej zrzutowej: Dubins RSL |
+| 78 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2399194 | 16.2307358 | 45.9 | 53.2 |  | dojście do przelotu zrzutowego | dojście do prostej zrzutowej: Dubins RSL |
+| 79 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2397278 | 16.2307411 | 45.9 | 52.9 |  | dojście do przelotu zrzutowego | dojście do prostej zrzutowej: Dubins RSL |
+| 80 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2395615 | 16.2308960 | 45.9 | 52.5 |  | dojście do przelotu zrzutowego | dojście do prostej zrzutowej: Dubins RSL |
+| 81 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2394616 | 16.2311624 | 45.9 | 52.2 |  | dojście do przelotu zrzutowego | E: wejście na prostą zrzutową, kurs 107.0 deg, 150 m przed D1 |
+| 82 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2390688 | 16.2332522 | 45.9 | 50.8 |  | przelot zrzutowy | D1: punkt zwolnienia ładunku 1 na człowiek (manekin) (punkt zapasowy) |
+| 83 | DO_SET_SERVO | 6 | 1900 | 0 | 0 |  |  |  |  |  | przelot zrzutowy | ZWOLNIENIE ładunku 1 (SERVO6 -> 1900 us) w D1 |
+| 84 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2387492 | 16.2349519 | 45.9 | 49.9 |  | przelot zrzutowy | D2: punkt zwolnienia ładunku 2 na namiot (punkt zapasowy) |
+| 85 | DO_SET_SERVO | 7 | 1900 | 0 | 0 |  |  |  |  |  | przelot zrzutowy | ZWOLNIENIE ładunku 2 (SERVO7 -> 1900 us) w D2 |
+| 86 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2386685 | 16.2353816 | 45.9 | 49.6 |  | przelot zrzutowy | X: koniec prostej zrzutowej (30 m za D2) |
+| 87 | DO_CHANGE_SPEED | 0 | 14 | -1 | 0 |  |  |  |  |  | powrót nad pas | powrót do prędkości przelotowej 14.0 m/s |
+| 88 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2385726 | 16.2356414 | 46.4 | 50.0 | -3.6 | powrót nad pas | dolot do osi pasa: Dubins RSL |
+| 89 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2384132 | 16.2357977 | 46.5 | 50.0 | -3.5 | powrót nad pas | dolot do osi pasa: Dubins RSL |
+| 90 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2382275 | 16.2358141 | 46.4 | 50.0 | -3.6 | powrót nad pas | dolot do osi pasa: Dubins RSL |
+| 91 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2380587 | 16.2356867 | 46.5 | 50.0 | -3.5 | powrót nad pas | dolot do osi pasa: Dubins RSL |
+| 92 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2379462 | 16.2354453 | 46.5 | 50.0 | -3.5 | powrót nad pas | dolot do osi pasa: Dubins RSL |
+| 93 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2379163 | 16.2351462 | 46.2 | 50.0 | -3.8 | powrót nad pas | dolot do osi pasa: Dubins RSL |
+| 94 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2383222 | 16.2271372 | 43.0 | 50.0 | -7.0 | powrót nad pas | dolot do osi pasa: Dubins RSL |
+| 95 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2382918 | 16.2268366 | 43.0 | 50.0 | -7.0 | powrót nad pas | dolot do osi pasa: Dubins RSL |
+| 96 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2381781 | 16.2265946 | 43.1 | 50.0 | -6.9 | powrót nad pas | dolot do osi pasa: Dubins RSL |
+| 97 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2380078 | 16.2264685 | 43.2 | 50.0 | -6.8 | powrót nad pas | dolot do osi pasa: Dubins RSL |
+| 98 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2378211 | 16.2264880 | 43.4 | 50.0 | -6.6 | powrót nad pas | dolot do osi pasa: Dubins RSL |
+| 99 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2376620 | 16.2266484 | 43.6 | 50.0 | -6.4 | powrót nad pas | dolot do osi pasa: Dubins RSL |
+| 100 | DO_LAND_START | 0 | 0 | 0 | 0 | 52.2375681 | 16.2269120 | 24.8 |  |  | lądowanie | początek sekwencji lądowania (cel skoku failsafe baterii i MAV_CMD_DO_LAND_START) |
+| 101 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2375681 | 16.2269120 | 24.8 | 31.2 | -5.2 | lądowanie | A1: wyrównanie na osi pasa, 150 m przed ścieżką schodzenia |
+| 102 | NAV_WAYPOINT | 0 | 0 | 0 | 0 | 52.2371949 | 16.2290219 | 24.8 | 31.2 | -5.2 | lądowanie | A2: początek ścieżki schodzenia 6.0 deg (285 m do przyziemienia) |
+| 103 | NAV_LAND | 0 | 0 | 0 | 0 | 52.2364847 | 16.2330367 | -5.2 | 0.0 | -5.2 | lądowanie | przyziemienie na osi pasa 30 m za progiem, kurs 106.1 deg, zapas po dobiegu 1118.3 m |
+
+## Decyzje planowania
+
+- DECYZJA start: kurs 286.1 deg (oś pasa), pierwszy pas spirali 287.0 deg, przelot 394 m; wiatr 0.0 m/s < 3.0 m/s -> o zwrocie decyduje geometria: najkrótszy przelot od punktu wznoszenia do początku spirali; przeciwny zwrot startu (106.1 deg) dałby najwyżej 974 m
+- Przelot zrzutowy: mannequin -> tent, kurs 107.0 deg, odstęp zwolnień 8.67 s, dojście Dubins RSL: łuki 16 m / 151 m, prosta 72 m
+- DECYZJA lądowanie: kurs 106.1 deg; wiatr 0.0 m/s < 3.0 m/s -> krótszy dolot od końca przelotu zrzutowego
