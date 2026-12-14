@@ -87,8 +87,8 @@ class VisionTargets:
         return min(max(ds / dr, 0.5), 50.0)
 
     def tick(self, runner):
-        if self.client is None:
-            return
+        if self.client is None or self.decision is not None:
+            return                                # po decyzji wizja nie jest już potrzebna (proces zatrzymany)
         try:
             self.client.poll()
             if not self.search_started and runner.state == self.start_state:
@@ -135,6 +135,11 @@ class VisionTargets:
             "t_boot_s": runner.tel.t_boot_s, "mission_seq": runner.tel.mission_seq,
             "prefix_len": runner.mission.prefix_len if runner.mission else None, "rate": rate,
             "since_search_s": now - self.clock0[0] if self.clock0 else None})
+        # decyzja podjęta: nadzór kończy pracę, proces wizji zwalnia CPU na przelot zrzutowy i lądowanie
+        try:
+            self.client.stop()
+        except Exception as e:
+            log.error(f"Zatrzymanie procesu wizji po decyzji nieudane: {e!r}")
         return d
 
     def finish(self, runner) -> dict:

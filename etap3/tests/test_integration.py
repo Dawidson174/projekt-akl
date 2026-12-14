@@ -125,13 +125,15 @@ class FakeClient:
             self.result = VisionResult(t, self.status, time.time())
             self.n_results += 1
 
+    stopped = False
+
     def current_status(self, last_frame_t):
         s = VisionStatus(**vars(self.status))
         s.last_frame_t = last_frame_t
         return s
 
     def stop(self):
-        pass
+        self.stopped = True
 
 
 class Events:
@@ -202,6 +204,14 @@ def test_provider_full_cycle_both_from_vision(tmp_path):
     assert all(v is not False for v in crit.values()), s["criteria"]
     assert s["targets"]["mannequin"]["vision_vs_mission_input_m"] > 50   # znana rozbieżność manekina (66-99 m)
     assert r.result["vision"]["decision"]["source"]["tent"] == "vision"
+    # po decyzji: proces wizji zatrzymany, nadzór i kamera nie działają (bez fałszywego CAMERA_NO_FRAMES)
+    assert vt.client.stopped
+    n = vt.camera.stats["ticks"]
+    vt.sup.flags.clear()
+    for _ in range(3):
+        r.tel.t_boot_s += 30.0
+        vt.tick(r)
+    assert vt.camera.stats["ticks"] == n and not vt.sup.flags
 
 
 def test_provider_one_class_missing(tmp_path):
