@@ -26,48 +26,11 @@ from __future__ import annotations
 
 import math
 import time
-from dataclasses import dataclass, field
 
 from etap2.e1 import LocalFrame, get_logger
 from etap2.geometry import dist_point_segment, point_in_polygon
 
-try:  # kontrakt wspólny (etap3/contracts.py)
-    from .contracts import TargetDecision, TargetEstimate, VisionResult, VisionStatus  # noqa: F401
-except ImportError:  # pragma: no cover - do czasu scalenia kontraktu: te same pola
-    @dataclass
-    class TargetEstimate:
-        cls: str
-        lat: float
-        lon: float
-        sigma_m: float
-        cep50_m: float
-        r95_m: float
-        conf_max: float
-        conf_mean: float
-        n_obs: int
-
-    @dataclass
-    class VisionStatus:
-        heartbeat_t: float | None = None
-        frames_in: int = 0
-        frames_bad: int = 0
-        detections: int = 0
-        last_frame_t: float | None = None
-        last_error: str | None = None
-        alive: bool = True
-
-    @dataclass
-    class VisionResult:
-        targets: dict
-        status: VisionStatus
-        t_utc: float | None = None
-
-    @dataclass
-    class TargetDecision:
-        drop_targets: dict
-        source: dict
-        reasons: list = field(default_factory=list)
-        failsafe: list = field(default_factory=list)
+from .contracts import TargetDecision, TargetEstimate, VisionResult, VisionStatus  # noqa: F401
 
 log = get_logger("supervisor")
 

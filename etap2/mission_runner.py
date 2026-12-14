@@ -51,8 +51,10 @@ class Fatal(Exception):
 
 
 class Runner:
-    def __init__(self, cfg: dict, input_path: Path, rdir: Path, a):
+    def __init__(self, cfg: dict, input_path: Path, rdir: Path, a, targets_provider=None):
         self.cfg, self.input_path, self.rdir, self.a = cfg, input_path, rdir, a
+        # Etap 3: dostawca celów zrzutu (wizja + nadzór). None = cele z mission_input.yaml (zachowanie Etapu 2).
+        self.targets_provider = targets_provider
         self.events = EventLog(rdir / "events.jsonl")
         self.link = Link(cfg)
         self.state = "INIT"
@@ -147,6 +149,8 @@ class Runner:
                 self.events.write("failsafe", type="autopilot_landing", state=self.state, tel=self.tel.snapshot(),
                                   decision="monitorowanie lądowania")
                 raise Abort("autopilot rozpoczął lądowanie")
+        if self.targets_provider is not None:
+            self.targets_provider.tick(self)
 
     def _battery_checks(self):
         a = self.a
@@ -571,12 +575,21 @@ class Runner:
     def st_drop_update(self):
         c = self.cfg["drop"]
         v1 = self.mission
-        self.moment("drop_decision", "decyzja o zrzucie: przeliczenie przelotu zrzutowego na cele z mission_input")
+        src_txt = "cele z mission_input.yaml" if self.targets_provider is None else "cele z nadzoru wizji"
+        self.moment("drop_decision", "decyzja o zrzucie: przeliczenie przelotu zrzutowego na "
+                    + ("cele z mission_input" if self.targets_provider is None else src_txt))
+        detected, label = None, None
+        if self.targets_provider is not None:
+            td = self.targets_provider.decide(self)        # TargetDecision: zawsze oba cele
+            detected = {k: self.world.ne(*td.drop_targets[k]) for k in td.drop_targets if td.source[k] == "vision"}
+            label = "cel z wizji"
+            self.result["vision_decision"] = {"source": td.source, "drop_targets": td.drop_targets,
+                                              "failsafe": td.failsafe}
         wind = self._drop_wind()
         t0 = time.monotonic()
         decision = None
         try:
-            v2 = self.builder.replace_tail(v1, 2, wind=wind)
+            v2 = self.builder.replace_tail(v1, 2, wind=wind, detected=detected, detected_label=label)
             self._wind_vs_true(wind, v2)
             dt = time.monotonic() - t0
             if dt > self.cfg["timeouts"]["drop_update_compute_s"]:
@@ -595,7 +608,7 @@ class Runner:
             self.missions[2] = v2
             self.drop.set_plan(v2)
             diff = self._tail_diff(v1, v2)
-            decision = f"ogon misji podmieniony na v2 (cele z mission_input.yaml); {diff}"
+            decision = f"ogon misji podmieniony na v2 ({src_txt}); {diff}"
             log.info("DECYZJA: " + decision)
             self.events.write("mission", version=2, label=v2.label, items=len(v2.items), prefix_len=v2.prefix_len,
                               phases=v2.phase_ranges(), file="mission_v2.waypoints", update_s=time.monotonic() - t0)
@@ -795,6 +808,8 @@ class Runner:
         code = "OK"
         try:
             self.plan()
+            if self.targets_provider is not None:
+                self.targets_provider.start(self)
             self.transition("CONNECT", f"plan gotowy, łączenie z {self.cfg['connection']['url']}")
             self.st_connect()
             self.st_preflight()
@@ -852,6 +867,11 @@ class Runner:
         self.result["mission_version"] = self.mission.version if self.mission else None
         self.result["autopilot_version"] = self.autopilot_version
         self.result["battery_min_v"] = self.batt.min_v
+        if self.targets_provider is not None:
+            try:
+                self.targets_provider.finish(self)
+            except Exception as e:
+                log.error(f"Zakończenie integracji wizji nieudane: {e!r}")
         self.result["link"] = dict(self.link.counts)
         if self.track:
             self.track.close()
@@ -890,8 +910,8 @@ class Runner:
             log.error(f"Kopiowanie logów autopilota nieudane: {e!r}")
 
 
-def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Etap 2: misja stałopłata w ArduPilot SITL")
+def build_parser(description="Etap 2: misja stałopłata w ArduPilot SITL") -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(description=description)
     ap.add_argument("--config", default=None)
     ap.add_argument("--overlay", action="append", default=[], metavar="YAML",
                     help="nakładka na config.yaml (wariant, np. variants/cov_*.yaml); można powtórzyć")
@@ -906,7 +926,12 @@ def main(argv=None) -> int:
     ap.add_argument("--stop-before-arm", action="store_true", help="test: CONNECT..UPLOAD bez uzbrajania i lotu")
     ap.add_argument("--mission", choices=["full", "circuit"], default="full",
                     help="full = misja Etapu 2; circuit = lot testowy: start, krąg, lądowanie")
-    a = ap.parse_args(argv)
+    return ap
+
+
+def main(argv=None, provider_factory=None, parser=None) -> int:
+    """provider_factory(a, cfg, rdir) -> targets_provider (Etap 3); None = misja Etapu 2."""
+    a = (parser or build_parser()).parse_args(argv)
     cfg = load_config(a.config, a.overlay)
     inp = Path(a.input) if a.input else cfg_path(cfg, cfg["paths"]["input"])
     import logging
@@ -914,7 +939,8 @@ def main(argv=None) -> int:
                          run_name=a.name, log_name="etap2.log")
     log.info(f"Etap 2 - przebieg {rdir.name}; wejście {inp}; konfiguracja {cfg['_dir']}/config.yaml"
              + (f" + nakładki {cfg['overlays']}" if cfg.get("overlays") else ""))
-    code = Runner(cfg, inp.resolve(), rdir, a).run()
+    provider = provider_factory(a, cfg, rdir) if provider_factory is not None else None
+    code = Runner(cfg, inp.resolve(), rdir, a, targets_provider=provider).run()
     if not a.no_report:
         try:
             from . import report

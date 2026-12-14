@@ -700,7 +700,7 @@ class MissionBuilder:
 
     # ---------------------------------------------------------------- misja
     def build(self, version: int, targets: str = "fallback", wind: Wind | None = None,
-              detected: dict | None = None) -> Mission:
+              detected: dict | None = None, detected_label: str | None = None) -> Mission:
         """targets='fallback' => ogon na punkty zapasowe (misja startowa v1);
         'input' => cele z mission_input.yaml (z uzupełnieniem punktami zapasowymi dla brakujących - etap1).
         wind: wiatr do przelotu zrzutowego i lądowania (None = self.wind_pre); prefiks zależy tylko od wind_pre."""
@@ -717,8 +717,10 @@ class MissionBuilder:
                 if fb[k]:
                     log.warning(f"FAILSAFE (karta 4.1): brak celu '{k}' ({CLASS_PL[k]}) w danych wejściowych -> zrzut "
                                 f"ładunku na punkt zapasowy tej klasy N/E=({tg[k][0]:.1f}, {tg[k][1]:.1f}) m")
-            source = {k: ("punkt zapasowy" if fb[k] else "cel z mission_input.yaml") for k in tg}
-            label = "zrzut na cele z mission_input.yaml + lądowanie"
+            det_label = detected_label or "cel z mission_input.yaml"
+            source = {k: ("punkt zapasowy" if fb[k] else det_label) for k in tg}
+            label = ("zrzut na cele z mission_input.yaml + lądowanie" if detected_label is None
+                     else f"zrzut ({', '.join(f'{k}: {v}' for k, v in source.items())}) + lądowanie")
         tail, tinfo = self.build_tail(tg, source, wind)
         for r in tinfo["releases"]:                                  # numery elementów w całej misji
             r["seq_D"] += len(prefix)
@@ -777,8 +779,9 @@ class MissionBuilder:
                  f"lądowanie kursem {psiL:.1f} deg; fazy: " + ", ".join(f"{k} {a}-{b}" for k, (a, b) in m.phase_ranges().items()))
         return m
 
-    def replace_tail(self, old: Mission, version: int, wind=None, detected: dict | None = None) -> Mission:
-        new = self.build(version, "input", wind, detected)
+    def replace_tail(self, old: Mission, version: int, wind=None, detected: dict | None = None,
+                     detected_label: str | None = None) -> Mission:
+        new = self.build(version, "input", wind, detected, detected_label)
         if not same_prefix(old, new):
             raise PlanError("Prefiks nowej misji różni się od wgranej - podmiana ogona niedozwolona")
         return new

@@ -192,7 +192,7 @@ class FaultInjector:
             self._fire("no_frames", "kamera nie podaje klatek")
             self.n_dropped_frames += 1
             return None
-        if self.cfg.corrupt_frames and self._on(self.cfg.corrupt_from_s):
+        if self.cfg.corrupt_frames and self._on(self.cfg.corrupt_from_s) and _get(frame, "image_path"):
             self._fire("corrupt_frames", f"klatki uszkodzone ({self.cfg.corrupt_frames})")
             self.n_corrupted_frames += 1
             return self._corrupt(frame)
@@ -213,6 +213,14 @@ class FaultInjector:
         else:
             write_black_jpeg(src, dst)
         return _with(frame, image_path=str(dst))
+
+    def stream_hung(self) -> bool:
+        """Nieblokująca wersja zawieszenia strumienia (kamera w pętli programu misji: pętla nie może stanąć,
+        więc od stream_hang_s strumień po prostu nie oddaje klatek ani sygnału końca)."""
+        if self._on(self.cfg.stream_hang_s):
+            self._fire("stream_hang", "odczyt strumienia zawieszony (brak klatek bez sygnału końca)")
+            return True
+        return False
 
     def maybe_hang_stream(self, stop: threading.Event | None = None, poll_s: float = 0.2) -> bool:
         """Blokuje odczyt strumienia od stream_hang_s (do ustawienia `stop`). True, jeśli zawieszenie trwało."""
@@ -279,9 +287,13 @@ def _with(obj, **kw):
 
 
 def _cls_of(d):
-    if isinstance(d, dict):
-        return d.get("cls", d.get("class"))
-    return getattr(d, "cls", getattr(d, "class_name", None))
+    """Nazwa klasy detekcji: class_name (detektor Etapu 1), cls / class (gdy napis)."""
+    get = d.get if isinstance(d, dict) else (lambda k, default=None: getattr(d, k, default))
+    for k in ("class_name", "cls", "class"):
+        v = get(k)
+        if isinstance(v, str):
+            return v
+    return None
 
 
 def _flush_logs():

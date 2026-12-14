@@ -114,6 +114,8 @@ wstrzyknięcia, chwilę wykrycia (`FAILSAFE ...`, moduł `supervisor`) i decyzj�
 | — | zawieszenie strumienia | `--inject-stream-hang-s T` | `CAMERA_NO_FRAMES` | jak F1 | — | `test_stream_hang_blocks_until_stop` + reguła F1 | tylko testy jednostkowe |
 | — | cel niewiarygodny (pewność, R95, obserwacje, poza strefą) | — | kryteria z rozdz. 3 | punkt zapasowy tej klasy | — | `test_unreliable_target_goes_to_fallback`, `test_target_outside_zone` | — |
 
+Loty F1–F10 (i I1, I2) jednym poleceniem: `etap3/run_flights.sh --speedup 4` (pojedynczo: `--only F7`).
+
 Uszkodzone klatki i zawieszenie strumienia są sprawdzone tylko testami jednostkowymi: ich skutek dla misji jest
 taki sam jak brak klatek albo brak wykrycia, które są sprawdzone w SITL (F1, F7, F8).
 
