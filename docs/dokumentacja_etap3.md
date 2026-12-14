@@ -29,7 +29,7 @@ Wymagania karty: misja nie może czekać w nieskończoność na wynik wizji, ła
 (w razie awarii na punkty zapasowe), każda decyzja musi być w logu, a obciążenie komputera pokładowego ma być małe.
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph POKLAD[komputer pokładowy]
     CAM[kamera<br/>etap3/camera.py<br/>zdjęcie wg pozycji samolotu] -->|Frame| VIS[proces wizji<br/>etap3/vision_worker.py<br/>detekcja → geolokalizacja → łączenie]
     VIS -->|VisionResult + VisionStatus<br/>heartbeat| SUP[nadzór wizji<br/>etap3/vision_supervisor.py<br/>limity czasu, wiarygodność]
@@ -41,6 +41,8 @@ flowchart LR
   AP -->|TCP 5760| MP[MAVProxy] -->|UDP 14550| QGC[QGroundControl / mapa]
   RUN --> LOG[runs/&lt;przebieg&gt;:<br/>log programu, events.jsonl,<br/>track.csv, misje, *.BIN]
 ```
+
+![Architektura: przepływ danych między kamerą, wizją, nadzorem, programem misji i autopilotem](img/architektura.svg)
 
 | element | proces | rola | szczegóły |
 |---|---|---|---|

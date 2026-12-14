@@ -4,7 +4,12 @@
 # Wymaga: pandoc >= 3.1 i typst (macOS: brew install pandoc typst). Działa w bash 3.2.
 # Spis treści z Markdown (sekcja "**Spis treści**" do linii "---") jest pomijany: w PDF zastępuje go spis
 # generowany. Nagłówek pierwszego poziomu staje się tytułem dokumentu, rozdziały "## N." pierwszym poziomem.
-# Diagramy mermaid nie są renderowane (wymagałyby mermaid-cli): w PDF zastępuje je odnośnik do wersji Markdown.
+# Diagram mermaid: w Markdown pod blokiem jest obrazek docs/img/architektura.svg; w PDF blok jest pomijany i zostaje
+# sam obrazek. Po zmianie diagramu SVG trzeba wygenerować ponownie (Node.js; etykiety jako tekst SVG, bo typst nie
+# wyświetla foreignObject):
+#   awk '/^```mermaid/{m=1;next} m&&/^```/{m=0} m' docs/dokumentacja_etap3.md > /tmp/arch.mmd
+#   echo '{"htmlLabels":false,"flowchart":{"htmlLabels":false,"wrappingWidth":320}}' > /tmp/mmd.json
+#   npx -y @mermaid-js/mermaid-cli -i /tmp/arch.mmd -o docs/img/architektura.svg -b white -c /tmp/mmd.json
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,24 +22,25 @@ done
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-# bez ręcznego spisu treści, mermaid -> odnośnik; odnośniki względne zostają (w PDF prowadzą do plików repozytorium)
-awk -v src="$IN" '
+# bez ręcznego spisu treści i bloków mermaid (zostaje obrazek pod blokiem); odnośniki względne zostają
+awk '
   /^\*\*Spis treści\*\*/ {skip=1; next}
   skip && /^---$/ {skip=0; next}
   skip {next}
-  /^```mermaid/ {mm=1; print "*Diagram: wersja Markdown dokumentu (`" src "`).*"; next}
+  /^```mermaid/ {mm=1; next}
   mm && /^```/ {mm=0; next}
   mm {next}
   {print}' "$IN" > "$TMP/in.md"
-# tabele: tekst w komórkach do lewej, cienkie linie między wierszami
+# tabele: tekst w komórkach do lewej, cienkie linie między wierszami; obrazki (diagram pionowy) węższe niż strona
 cat > "$TMP/header.typ" <<'TYP'
+#set image(width: 55%)
 #show table.cell: set align(left)
 #show table.cell: set par(justify: false)
 #set table(stroke: (x, y) => (bottom: 0.4pt + luma(200)))
 TYP
 
 pandoc "$TMP/in.md" \
-  --from=gfm+tex_math_dollars \
+  --from=gfm+tex_math_dollars+implicit_figures \
   --to=pdf --pdf-engine=typst \
   --resource-path="$(dirname "$IN")" \
   --shift-heading-level-by=-1 \
