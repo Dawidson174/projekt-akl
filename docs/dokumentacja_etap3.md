@@ -46,23 +46,36 @@ flowchart TB
 
 | element | proces | rola | szczegóły |
 |---|---|---|---|
-| kamera | program misji | dla każdego zdjęcia: pozycja i orientacja samolotu w chwili zdjęcia (z SITL) i obraz | rozdz. 4 |
+| kamera | program misji | w SEARCH co 1 s czasu autopilota najbliższe zdjęcie z przelotu testowego do pozycji samolotu w SITL (≤ 30 m, każde raz); poza zdjęcia z jego metadanych, poza SITL do logu | rozdz. 4 |
 | proces wizji | osobny proces | detekcja YOLO, geolokalizacja z niepewnością Monte Carlo, łączenie w cele, heartbeat | rozdz. 2, 4 |
 | nadzór wizji | program misji | limity czasu, reguły wiarygodności, wybór „wizja albo punkt zapasowy” dla każdego celu | rozdz. 5 |
 | program misji | główny proces | maszyna stanów Etapu 2, podmiana ogona misji w locie, failsafe baterii i łącza | [opis Etapu 2, rozdz. 2–3](../etap2/docs/opis_etap2.md#2-maszyna-stanów-mission_runnerpy) |
 | autopilot | ArduPlane SITL | wykonuje misję; misja jest w każdej chwili kompletna (bezpieczny ogon) | [opis Etapu 2, rozdz. 3](../etap2/docs/opis_etap2.md#3-struktura-misji-i-uzasadnienie) |
 
 **Dlaczego wizja w osobnym procesie:** awaria, zawieszenie albo przeciążenie detektora nie zatrzymuje programu
-misji ani łącza z autopilotem; nadzór wykrywa to po heartbeacie i podejmuje decyzję awaryjną (rozdz. 5). Proces
-wizji można ponownie uruchomić (lekki detektor ONNX Runtime jest gotowy po 0,8 s, rozdz. 6).
+misji ani łącza z autopilotem; nadzór wykrywa to po heartbeacie, zabija zawieszony proces i podejmuje decyzję
+awaryjną (rozdz. 5). Procesu nie uruchamiamy ponownie: w kilkuminutowym przeszukiwaniu restart daje mało czasu na
+nowe obserwacje, a punkty zapasowe dają przewidywalny wynik (lekki detektor ONNX Runtime gotowy po 0,8 s, rozdz. 6,
+umożliwia restart jako dalsze usprawnienie).
 
 **Dlaczego bez czekania na wynik w pętli (`LOITER`):** misja startowa (v1) ma już ogon z przelotem zrzutowym na punkty
 zapasowe i lądowaniem. Przed końcem przeszukiwania program liczy przelot zrzutowy na cele z wizji i podmienia ogon
 (misja v2). Jeśli wynik nie zdąży, zostaje v1: ładunki są zrzucone, a misja nie czeka w nieskończoność
 ([opis Etapu 2, rozdz. 3](../etap2/docs/opis_etap2.md#3-struktura-misji-i-uzasadnienie)).
 
-> **DO UZUPEŁNIENIA (integracja):** sposób komunikacji kamera → proces wizji → program misji (kolejka, port lub pliki),
-> częstotliwość heartbeatu, polecenie uruchomienia (`etap3/run_integrated.sh`).
+**Komunikacja:** kamera i nadzór działają w procesie programu misji (wołane w każdym kroku jego pętli, bez blokowania),
+wizja w osobnym procesie `multiprocessing` (`spawn`). Dwie kolejki: klatki → wizja (ograniczona do 32; gdy wizja nie
+nadąża, klatka jest pomijana z wpisem w logu) i wizja → program misji (`VisionResult` po każdej klatce z detekcją,
+`VisionStatus` z heartbeatem co 0,5 s z pętli detekcji). Łącze z autopilotem bez zmian: MAVLink UDP 14551. Wizja ma
+własny log `vision.log` w katalogu przebiegu. Uruchomienie lotu zintegrowanego (SITL + program + raport):
+
+```bash
+etap3/run_integrated.sh --dataset zdjecia2 --speedup 4 --map --name I1     # lot pokazowy
+etap3/run_flights.sh --speedup 4                                            # I1, F1, F5, F7, F8, F10, I2
+python -m etap3.check_system                                                # kontrola środowiska
+```
+Bez `targets_provider` program misji działa dokładnie jak w Etapie 2. Środowisko na Windows: WSL2 + Ubuntu 24.04
+(`etap3/wsl/setup_wsl.ps1`), na macOS/Linux bez zmian. Szczegóły: [rozdział „Integracja”](rozdzialy/integracja.md).
 
 ## 2. Modele i uzasadnienia
 
@@ -145,7 +158,11 @@ Pełne listy z komentarzami: `etap1/config.yaml`, `etap2/config.yaml`, `etap2/si
 | punkty zapasowe | środki zachodniej i wschodniej połowy strefy | najmniejsza średnia odległość do celu w danej połowie |
 | bateria: program / autopilot | 10,8 V przez 2 s / 10,5 V przez 10 s | program reaguje pierwszy, autopilot działa także bez programu |
 | utrata łącza z autopilotem | brak HEARTBEAT > 3 s, ponowne łączenie co 2 s | misja w autopilocie jest kompletna, `FS_GCS_ENABL 0` |
-| progi i limity czasu nadzoru wizji | z `etap3/config.yaml` | **DO UZUPEŁNIENIA (failsafe):** wartości i uzasadnienie (rozdz. 5) |
+| brak klatek z kamery | 10 s | kamera ~1 klatka/s; 10 s = ok. 140 m lotu, dłużej niż przerwa na zakręcie spirali |
+| heartbeat procesu wizji | co 0,5 s, limit 5 s | 5 pominiętych z rzędu wyklucza chwilowe obciążenie (inferencja 30–90 ms na zdjęcie) |
+| termin decyzji | ≤ 10 s, z rezerwą 6 + 4 s czasu autopilota przed końcem przeszukiwania | misja nie czeka; zostaje czas na liczenie i wgranie ogona v2 |
+| wiarygodność celu z wizji | pewność ≥ 0,5, R95 ≤ 10 m, ≥ 2 obserwacje, w strefie + 15 m | cele Etapu 1: pewność 0,82–0,90, R95 ≈ 5 m; pojedyncza detekcja może być fałszywa |
+| kamera w SITL | najbliższe zdjęcie ≤ 30 m od samolotu, każde raz | ok. 2 s lotu; kadr 36 × 22,5 m; powtórne zdjęcie zaniżałoby R95 |
 
 **Założenia:** teren lokalnie płaski wokół celu (NMT co 25 m), kamera bez dystorsji, sztywny montaż kamery,
 jeden człowiek i jeden namiot w strefie, lot poziomy ze stałą prędkością w chwili zrzutu, świat SITL zgodny z NMT
@@ -168,9 +185,23 @@ Przepływ: kamera (zdjęcie według pozycji samolotu w SITL) → proces wizji �
 `VisionSupervisor.decide(...)` → `TargetDecision` → program misji liczy ogon misji v2 (przelot zrzutowy na
 wybrane cele) i wgrywa go z weryfikacją odczytem.
 
-> **DO UZUPEŁNIENIA (integracja):** skąd pochodzą zdjęcia w SITL (wybór zdjęcia z przelotów testowych według pozycji
-> samolotu, `dist_m`), w którym stanie maszyny stanów zapada decyzja, jak wgrywana jest misja v2, polecenie
-> uruchomienia lotu zintegrowanego i wynik lotu I1 (cele z wizji vs prawda, błąd zrzutu, czas).
+**Zdjęcia w SITL** (karta: „zdjęcia testowe powiązane z pozycją samolotu”): w SEARCH, co 1 s czasu autopilota, kamera
+bierze pozycję samolotu z SITL i podaje najbliższe jeszcze niepodane zdjęcie przelotu testowego, jeśli leży ≤ 30 m od
+samolotu (w lotach mediana 4,2–4,7 m). Geolokalizacja liczy z pozy zapisanej przy zdjęciu (metadane), bo piksel celu
+wynika z tego, gdzie była kamera, która zrobiła zdjęcie; poza SITL i odległość trafiają do logu (`KLATKA`, `ZDJĘCIE`
+z pełnym stanem samolotu). Proces wizji używa kodu i parametrów Etapu 1: na wszystkich zdjęciach przelotu daje
+cele identyczne z Etapem 1 (0,0 m, test `test_vision_pipeline_real_photos_matches_stage1`).
+
+**Decyzja i aktualizacja misji:** w DROP_UPDATE (przedostatni punkt spirali, ok. 26 s autopilota przed końcem
+przeszukiwania) nadzór czeka na komplet wiarygodnych celów najwyżej do terminu (pętla programu misji działa dalej),
+`TargetDecision` trafia do `MissionBuilder.replace_tail` (źródło w misji: „cel z wizji” / „punkt zapasowy”), ogon v2
+jest liczony z wiatrem z autopilota i wgrywany z weryfikacją odczytem; przy niepowodzeniu zostaje v1. Po decyzji proces
+wizji jest zatrzymywany.
+
+**Lot I1** (`zdjecia2`, ×4, `etap2/runs/20261214_221530_I1`): oba cele z wizji — manekin 0,5 m, namiot 0,1 m od celów
+Etapu 1 (R95 5,5 i 5,0 m); decyzja 26 s autopilota przed końcem przeszukiwania bez czekania; przewidywany błąd
+trafienia 0,5 i 1,5 m; lądowanie na pasie, misja 559 s czasu autopilota. Wszystkie kryteria spełnione (rozdz. 9.2).
+Szczegóły: [rozdział „Integracja”](rozdzialy/integracja.md).
 
 ## 5. Procedury awaryjne
 
@@ -180,17 +211,20 @@ w nieskończoność.
 
 | sytuacja (karta) | wykrycie | decyzja | uzasadnienie | test |
 |---|---|---|---|---|
-| 4.1 limity czasu wizji | **DO UZUPEŁNIENIA (failsafe)** | | | F1 (SITL) |
-| 4.1 awaria kamery | | | | F5 (SITL / test jedn.) |
-| 4.1 awaria detekcji | | | | F7 (SITL) |
-| 4.1 brak jednego celu | | punkt zapasowy dla brakującej klasy, drugi cel z wizji | ładunek zrzucony w połowie strefy, gdzie cel jest najbardziej prawdopodobny | F8 (SITL) |
-| 4.1 brak obu celów | | oba punkty zapasowe (ogon v1) | jw. | test jedn. |
+| 4.1 awaria kamery: brak klatek | brak klatki > 10 s (`CAMERA_NO_FRAMES`) | decyzja z tym, co wizja zdążyła wyznaczyć; bez wyniku — oba punkty zapasowe | misja nie czeka na kamerę | **F1 (SITL)** ✅ |
+| 4.1 awaria kamery: klatki uszkodzone, zawieszenie strumienia | kontrola JPEG i jasności (`frames_bad`); brak klatek > 10 s | jak przy braku wykrycia / F1 | skutek dla misji jak F1 / F8 | testy jedn. |
+| 4.1 zawieszenie procesu detekcji | heartbeat starszy niż 5 s (`VISION_HANG`) | zabicie procesu, bez restartu; punkty zapasowe (albo cele sprzed awarii, jeśli wiarygodne) | zawieszony proces nie odda wyniku | **F5 (SITL)** ✅ + test z prawdziwym procesem |
+| 4.1 awaria procesu detekcji | proces nie żyje (`VISION_CRASH`) | jw. | jw. | testy jedn. (wyjątek, `exit 1`) |
+| 4.1 limit czasu na wynik | termin w DROP_UPDATE (≤ 10 s, rezerwa 10 s autopilota) | brakujące cele — punkty zapasowe (`NO_RESULT_BY_DEADLINE`) | karta: misja nie może czekać w nieskończoność | F1, F7, F8 (SITL) |
+| 4.1 brak jednego celu / cel niewiarygodny | brak klasy albo pewność < 0,5, R95 > 10 m, < 2 obserwacji, poza strefą | ten cel z wizji + punkt zapasowy drugiego | karta 4.1; ładunek w połowie strefy, gdzie cel najbardziej prawdopodobny | **F7 (SITL)** ✅ |
+| 4.1 brak obu celów | brak obu klas | oba punkty zapasowe | karta 4.1: ładunki zawsze zrzucone | **F8 (SITL)** ✅ |
 | 4.2 niska bateria (Etap 2) | `SYS_STATUS` < 10,8 V przez 2 s; autopilot: 10,5 V przez 10 s | `DO_LAND_START` (przerwanie, powrót, lądowanie) | dwie warstwy: program reaguje pierwszy, autopilot działa także bez programu | SITL Etapu 2: lądowanie na pasie |
-| 4.2 niska bateria w locie zintegrowanym | jw. | jw. | jw. | F10 (SITL) |
+| 4.2 niska bateria w locie zintegrowanym | jw. | jw.; nadzór wizji kończy pracę (zrzutu nie będzie) | jw. | **F10 (SITL)** ✅ |
 | utrata łącza programu z autopilotem (Etap 2) | brak HEARTBEAT > 3 s | ponowne łączenie; autopilot kończy misję sam (ogon v1) | misja zawsze kompletna | SITL Etapu 2: zrzut na punkty zapasowe, lądowanie |
 
-> **DO UZUPEŁNIENIA (failsafe):** rozdział `docs/rozdzialy/failsafe.md` (reguły, progi, wyniki testów jednostkowych
-> i lotów F1, F5, F7, F8, F10 z odnośnikami do przebiegów).
+Reguły, progi z uzasadnieniem, wstrzykiwanie awarii (`--inject-*`, `etap3/faults.py`) i testy jednostkowe:
+[rozdział „Procedury awaryjne wizji”](rozdzialy/failsafe.md). Wyniki lotów F1–F10 z czasami wykrycia i decyzji:
+[`etap3/results/FAILSAFE.md`](../etap3/results/FAILSAFE.md) i rozdz. 9.3.
 
 Wyniki testów failsafe Etapu 2 w SITL: [opis Etapu 2, rozdz. 6](../etap2/docs/opis_etap2.md#6-failsafe).
 
@@ -221,15 +255,18 @@ CPU, 1/2/4 wątki, narzut logowania. Komputer pomiarowy: Apple M5, CPU. **Pomiar
 **Narzut logowania:** 1,7–3,3 ms na przelot przy pełnym logu (DEBUG), czyli < 0,02% czasu; jeden wpis INFO 4,4 µs,
 WARNING 6,6 µs (natychmiastowy zapis), ERROR 41 µs (zapis + `fsync`). Logowanie zostaje pełne również w locie.
 
-> **DO UZUPEŁNIENIA (profilowanie w locie, po locie I1):** CPU i RAM procesu wizji w locie zintegrowanym.
+**W locie zintegrowanym** (pomiar `psutil` co 1 s w czasie przeszukiwania, `integration.md` przebiegów F7, F8, I2;
+SITL ×4, PyTorch CPU, komputer deweloperski w WSL2): proces wizji średnio 145–157% jednego rdzenia (p95 360–430%),
+RSS ok. 580 MB (maks. ok. 610 MB). Przy ×4 kamera podaje 4 zdjęcia na sekundę rzeczywistą, więc w czasie
+rzeczywistym obciążenie jest ok. 4 razy mniejsze (≈ 40% rdzenia). Po decyzji proces wizji jest zatrzymywany.
 
 ## 7. Logi i odtworzenie misji
 
 **Format i zapis** (wspólny logger `etap1/src/logger.py`, karta rozdz. 5): każdy wpis ma czas UTC, czas od startu
 programu, moduł, poziom i treść; każde uruchomienie ma osobny katalog. WARNING i ERROR są zapisywane natychmiast
 (ERROR także `fsync`), pozostałe co 50 wpisów lub co 1 s, plus zapis przy wyjściu i przy sygnale przerwania, więc log
-jest kompletny także po awarii. Moduły Etapu 3 logują pod nazwami `camera`, `vision`, `supervisor`, `faults`,
-`profiling`.
+jest kompletny także po awarii. Moduły Etapu 3 logują pod nazwami `camera`, `integration`, `supervisor`, `faults`
+(log programu misji) i `vision` (proces wizji, osobny plik `vision.log`), profilowanie pod `profiling`.
 
 **Pliki jednego przebiegu** (`etap2/runs/<data>_<nazwa>/`):
 
@@ -241,6 +278,8 @@ jest kompletny także po awarii. Moduły Etapu 3 logują pod nazwami `camera`, `
 | `mission_v1.md`, `mission_v2.md` (+ `.waypoints`) | misja startowa i po podmianie ogona | co autopilot miał wykonać |
 | `autopilot/*.BIN`, `mav.tlog` | log autopilota (niezależny od programu) | weryfikacja: zwolnienia (RCOU), przyziemienie |
 | `report.md`, `map.html`, `profile.png` | raport po locie | odtwarzalny z plików przebiegu (`python -m etap2.report`) |
+| `vision.log` | log procesu wizji: `DET` (klasa, pewność, ramka, zdjęcie), `GEO` (współrzędne z niepewnością), `CEL`, `WYNIK WIZJI` | wyniki detekcji i cele |
+| `integration.md`, `integration.json` | klatki, cele z wizji vs Etap 1 vs dane misji, decyzja nadzoru, zasoby wizji, kryteria | ocena lotu zintegrowanego |
 
 **Przykład odtworzenia** (lot Etapu 2, `etap2/runs/20261203_191718_01_dane_wejsciowe`; pełny opis:
 [opis Etapu 2, rozdz. 7](../etap2/docs/opis_etap2.md#7-odtworzenie-przebiegu-misji-z-logów-przykład)):
@@ -257,9 +296,23 @@ jest kompletny także po awarii. Moduły Etapu 3 logują pod nazwami `camera`, `
 6. **Lądowanie:** w `.BIN` `Flare`, `SIM Hit ground`, `Auto disarmed`; w logu programu momenty przyziemienia,
    zatrzymania i rozbrojenia.
 
-> **DO UZUPEŁNIENIA (integracja i failsafe, po lotach):** ten sam przykład na locie I1 (dodatkowo: `grep` po modułach `camera`,
-> `vision`, `supervisor` — zdjęcia, detekcje, cele, decyzja nadzoru) i na jednym locie awaryjnym (wykrycie
-> awarii, decyzja, zrzut na punkt zapasowy, lądowanie).
+**Lot zintegrowany I1** (`etap2/runs/20261214_221530_I1`):
+
+1. **Fazy:** `grep "STAN:" etap2.log` — `t=147 s TRANSIT -> SEARCH`, potem DROP_UPDATE, DROP_PASS, `LANDED` (t = 559 s).
+2. **Zdjęcia:** `grep "ZDJĘCIE" etap2.log` — każde zdjęcie z pełnym stanem samolotu w SITL; `grep "KLATKA" etap2.log` —
+   plik, odległość zdjęcie–samolot, poza SITL i poza zdjęcia (125 zdjęć, mediana 4,5 m).
+3. **Detekcje i cele:** `grep -E "DET|GEO|CEL|WYNIK WIZJI" vision.log` — klasa, pewność, ramka, nazwa zdjęcia,
+   współrzędne z niepewnością, cel z R95 po każdej klatce z detekcją.
+4. **Decyzja nadzoru:** `grep -E "Nadzór wizji|DECYZJA NADZORU|FAILSAFE" etap2.log` — termin decyzji i „oba cele
+   z wizji” z przyczynami (pewność, R95, obserwacje); w `events.jsonl` zdarzenie `vision_decision`.
+5. **Misja v2:** `grep "DECYZJA: ogon misji" etap2.log` i `mission_v2.md` — D1/D2 policzone na cele z wizji
+   (źródło „cel z wizji”).
+6. **Zwolnienia i lądowanie:** jak w przykładzie Etapu 2 (`ZRZUT`, `.BIN`); wynik zbiorczy w `integration.md`.
+
+**Lot awaryjny F5** (`etap2/runs/20261214_222058_F5`, zawieszenie detekcji):
+`grep -E "AWARIA WSTRZYKNIĘTA" vision.log` — chwila zawieszenia (pierwsza klatka); `grep -E "FAILSAFE|DECYZJA" etap2.log`
+— `FAILSAFE VISION_HANG` (heartbeat nieświeży 5,0 s, proces zabity `terminate`), potem `FAILSAFE DECYZJA: oba punkty
+zapasowe` z przyczyną; `mission_v2.md` — D1/D2 na punktach zapasowych; `ZRZUT 1/2` i `LANDED` jak wyżej.
 
 ## 8. Ograniczenia
 
@@ -272,7 +325,11 @@ jest kompletny także po awarii. Moduły Etapu 3 logują pod nazwami `camera`, `
   samolot zatrzymał się po lądowaniu, a nie ze środka pasa. Przebiegi oceniane startują po świeżym uruchomieniu SITL.
 - **Zdjęcia w locie pochodzą z przelotów testowych** (wielowirnikowiec, inna wysokość i orientacja niż stałopłat
   w SITL), dobierane według pozycji samolotu. Położenie manekina wyznaczone z tych zdjęć i położenie przyjęte
-  w danych wejściowych misji różnią się. **DO UZUPEŁNIENIA (integracja):** wartość rozbieżności i jej wpływ na wynik.
+  w danych wejściowych misji różnią się: manekin 66,0 m (`zdjecia2`) i 98,9 m (`zdjecia3`), namiot 0,0 m i 23,8 m.
+W locie zintegrowanym zrzut idzie na cel z wizji (zgodny z Etapem 1 do 0,5 m), więc rozbieżność nie wpływa na
+trafienie w cel widoczny na zdjęciach; danych wejściowych nie zmienialiśmy, raport podaje obie odległości.
+- **Chwilowe przerwy telemetrii przy SITL ×4:** zwolnienie w przerwie danych (okno > 0,5 s) program oznacza jako
+  niepewne; ocena trafienia pochodzi wtedy z logu `.BIN` autopilota (I1, F7: po 1 zwolnieniu).
 - **Testy awarii tylko częściowo w SITL:** F1, F5, F7, F8, F10 w SITL, pozostałe przypadki testami jednostkowymi.
 - **Model ładunku i świat SITL:** parametry ładunku założone, model fizyczny `plane` to typowy model SITL, a nie
   konkretny płatowiec; dobieg i przyziemienie trzeba zmierzyć od nowa dla prawdziwego samolotu.
@@ -294,12 +351,30 @@ jest kompletny także po awarii. Moduły Etapu 3 logują pod nazwami `camera`, `
 Kryterium błędu trafienia: ≤ 5 m. Lądowanie: przyziemienie na pasie we wszystkich przebiegach.
 
 ### 9.2. Integracja
-> **DO UZUPEŁNIENIA (integracja):** lot I1 (i I2): cele z wizji (położenie, R95, liczba obserwacji) vs położenie
-> w danych, punkty zrzutu, błędy zwolnień i przewidywane trafienia, czas misji, lądowanie.
+Źródło: `etap2/runs/<przebieg>/integration.md`, [rozdział „Integracja”](rozdzialy/integracja.md). SITL ×4, bez wiatru.
+
+| lot | przelot | zdjęcia (podane / przetworzone) | manekin z wizji: vs Etap 1 (R95, obs.) | namiot z wizji: vs Etap 1 (R95, obs.) | decyzja | przewidywany błąd trafienia | lądowanie, czas misji | kryteria |
+|---|---|---|---|---|---|---|---|---|
+| I1 | `zdjecia2` | 125 / 113 | 0,5 m (5,5 m, 3) | 0,1 m (5,0 m, 6) | oba z wizji, 26 s przed końcem przeszukiwania | 0,5 / 1,5 m | na pasie, 559 s | ✅ wszystkie |
+| I2 | `zdjecia3` | 117 / 116 | 0,1 m (5,2 m, 3) | 0,3 m (5,7 m, 2) | oba z wizji, 26 s przed końcem przeszukiwania | 0,4 / 0,8 m | na pasie, 552 s | ✅ wszystkie |
+
+Kryteria ustalone przed lotami (`etap3/config.yaml`): sukces misji, oba cele z wizji, cel z wizji ≤ R95 + 2 m od celu
+Etapu 1, przewidywany błąd trafienia ≤ 5 m, decyzja przed końcem przeszukiwania.
 
 ### 9.3. Failsafe
-> **DO UZUPEŁNIENIA (failsafe):** F1, F5, F7, F8, F10: wykrycie (po ilu sekundach), decyzja, źródło celów (wizja / punkt
-> zapasowy), zrzut, lądowanie; wyniki testów jednostkowych.
+Źródło: [`etap3/results/FAILSAFE.md`](../etap3/results/FAILSAFE.md). Czas od wejścia w SEARCH (s rzeczywiste, ×4 =
+czas autopilota).
+
+| lot | awaria | wykrycie | decyzja / źródło celów | zrzucono oba | przewidywany błąd trafienia | lądowanie |
+|---|---|---|---|---|---|---|
+| F1 | brak klatek od początku | `CAMERA_NO_FRAMES` po 10,0 s | oba punkty zapasowe (termin, ~10 s autopilota przed końcem przeszukiwania) | ✅ | 0,8 / 1,1 m | ✅ na pasie |
+| F5 | zawieszenie detekcji | `VISION_HANG` 4,9 s po zawieszeniu, proces zabity | oba punkty zapasowe, bez czekania | ✅ | 0,3 / 0,0 m | ✅ |
+| F7 | brak namiotu | namiot: brak wykrycia | manekin z wizji (1,0 m od Etapu 1) + punkt zapasowy namiotu | ✅ | 0,9 / 0,3 m | ✅ |
+| F8 | brak obu celów | brak wykrycia | oba punkty zapasowe (termin) | ✅ | 1,4 / 0,1 m | ✅ |
+| F10 | niska bateria | 10,27 V < 10,8 V przez 2 s | przerwanie, `DO_LAND_START`; nadzór wizji kończy pracę | — (przed zrzutem) | — | ✅ na pasie (kod 2) |
+
+Testy jednostkowe nadzoru, wstrzykiwania i integracji: 63 (`etap3/tests`), w tym zawieszenie i awaria prawdziwego
+procesu wizji; testy Etapu 1 i 2 bez zmian (68 i 89).
 
 ### 9.4. Profilowanie
 Rozdz. 6: inferencja detektora zoptymalizowana (−42% CPU na zdjęcie albo −27% RAM i 2× szybszy start, te same

@@ -8,7 +8,7 @@ Oprogramowanie komputera pokładowego realizuje autonomiczną misję stałopłat
 |---|---|---|
 | [Etap 1](etap1/) | detekcja celów (YOLO), geolokalizacja piksel → WGS84, łączenie detekcji, model balistyczny ładunku, punkty zrzutu, trasa przeszukiwania | ✅ zaliczony |
 | [Etap 2](etap2/) | pełna misja w SITL: start, przeszukiwanie, zrzut (`DO_SET_SERVO`), lądowanie; failsafe baterii i łącza; scenariusze testowe | ✅ zaliczony |
-| [Etap 3](etap3/) | integracja Etapu 1 i 2 (zdjęcia w locie → cele → aktualizacja misji), failsafe awarii kamery i detekcji, profilowanie i optymalizacja, dokumentacja końcowa ([`docs/dokumentacja_etap3.md`](docs/dokumentacja_etap3.md)) | 🚧 w trakcie: profilowanie gotowe, integracja i failsafe w toku |
+| [Etap 3](etap3/) | integracja Etapu 1 i 2 (zdjęcia w locie → cele → aktualizacja misji), failsafe awarii kamery i detekcji, profilowanie i optymalizacja, dokumentacja końcowa ([`docs/dokumentacja_etap3.md`](docs/dokumentacja_etap3.md)) | ✅ gotowy: loty I1, I2 i F1–F10 w SITL |
 
 ## Najważniejsze wyniki
 
@@ -29,7 +29,8 @@ Oprogramowanie komputera pokładowego realizuje autonomiczną misję stałopłat
 - Profilowanie przetwarzania obrazu na obu przelotach testowych: najbardziej zasobożerna jest inferencja detektora (ok. 85% czasu procesora przetwarzania na pokładzie); geolokalizacja z Monte Carlo, łączenie, balistyka i planery razem < 0,7 s na przelot.
 - Optymalizacja inferencji bez zmiany wyników (te same cele i punkty zrzutu): 1 wątek detektora na CPU → −42% czasu procesora na zdjęcie; lekki detektor ONNX Runtime bez PyTorch → −27% pamięci, gotowość do pierwszej detekcji 1,6 → 0,8 s; przygotowana ścieżka ONNX → TensorRT FP16 na Jetsona (bez pomiarów na Jetsonie).
 - Narzut logowania < 0,02% czasu przetwarzania (wpis INFO 4,4 µs).
-- Integracja (zdjęcia w locie według pozycji samolotu, osobny proces wizji, aktualizacja misji) i procedury awaryjne wizji: w toku.
+- Integracja: w locie kamera podaje zdjęcia z przelotu testowego najbliższe pozycji samolotu w SITL, osobny proces wizji (kod Etapu 1) wyznacza cele, nadzór wizji wybiera cel z wizji albo punkt zapasowy, program podmienia ogon misji w autopilocie. Loty I1 (`zdjecia2`) i I2 (`zdjecia3`): oba cele z wizji 0,1–0,5 m od celów Etapu 1, przewidywany błąd trafienia ≤ 1,5 m, lądowanie na pasie; wszystkie kryteria spełnione ([wyniki](docs/rozdzialy/integracja.md)).
+- Failsafe wizji (karta 4.1) i baterii (4.2) w SITL: brak klatek (F1), zawieszenie detekcji (F5), brak namiotu (F7), brak obu celów (F8) — oba ładunki zawsze zrzucone, decyzja przed końcem przeszukiwania; niska bateria (F10) — przerwanie i lądowanie na pasie ([`etap3/results/FAILSAFE.md`](etap3/results/FAILSAFE.md)).
 
 ## Struktura repozytorium
 
@@ -48,9 +49,12 @@ Oprogramowanie komputera pokładowego realizuje autonomiczną misję stałopłat
 │   ├── results/        # tabele zbiorcze
 │   └── docs/           # opis rozwiązania
 ├── etap3/              # integracja i failsafe wizji (importuje Etap 1 i 2), profilowanie
+│   ├── contracts.py, camera.py, vision_worker.py, vision_supervisor.py, faults.py, integration.py
+│   ├── run_integrated.sh, run_flights.sh, check_system.py, config.yaml
+│   ├── wsl/            # środowisko Linux na Windows (WSL2): setup_wsl.ps1, setup_wsl.sh
 │   ├── profiling/      # pomiary pipeline'u Etapu 1: run_profiling.sh, profile_etap1.py, make_report.py
-│   └── results/        # PROFILING.md, profiling/ (wyniki pomiarów, tabele)
-├── docs/               # dokumentacja końcowa projektu (dokumentacja_etap3.md)
+│   └── results/        # FAILSAFE.md, PROFILING.md, profiling/ (wyniki pomiarów, tabele)
+├── docs/               # dokumentacja końcowa projektu (dokumentacja_etap3.md, rozdzialy/)
 └── README_ZESPOL.md    # instrukcja dla członków zespołu
 ```
 
@@ -59,6 +63,12 @@ Dane od prowadzącego (zdjęcia treningowe i testowe) **nie są publikowane** w 
 ## Szybki start
 
 Wymagania: macOS lub Linux, Python 3.10, ArduPilot z zbudowanym SITL ArduPlane (sprawdzone z ArduPlane V4.8.0-dev), MAVProxy; opcjonalnie QGroundControl do podglądu.
+
+**Windows:** SITL działa w WSL2. Jednorazowo (PowerShell, z katalogu repo; instaluje Ubuntu 24.04, ArduPilot SITL, MAVProxy, venvy i kopię repo w `~/projekt-akl`):
+```powershell
+powershell -ExecutionPolicy Bypass -File etap3\wsl\setup_wsl.ps1
+```
+Potem polecenia poniżej w WSL: `wsl -d Ubuntu-24.04`, `cd ~/projekt-akl`. Kontrola środowiska na każdym systemie: `etap2/.venv/bin/python -m etap3.check_system`.
 
 ```bash
 # Etap 1
@@ -72,15 +82,14 @@ etap2/.venv/bin/python -m pytest -c etap2/pytest.ini etap2/tests
 # lot w SITL z mapą (podgląd w QGroundControl: UDP 14550)
 etap2/run_mission.sh etap2/scenarios/01_dane_wejsciowe.yaml --map --name pokaz
 
-# Etap 3: testy (bez SITL, środowisko Etapu 2)
+# Etap 3: pakiety wizji w środowisku Etapu 2, testy (bez SITL)
+etap2/.venv/bin/pip install -r etap3/requirements.txt
 etap2/.venv/bin/python -m pytest -q etap3/tests
 ```
 
 Szczegóły uruchomienia: [`etap1/README.md`](etap1/README.md), [`etap2/README.md`](etap2/README.md).
 
 ### Etap 3: lot zintegrowany (`etap3/run_integrated.sh`)
-
-> Skrypt jest w przygotowaniu: dostarcza go Dawid (integracja). Poniżej uzgodniony interfejs.
 
 Pełna misja w SITL, w której cele pochodzą z wizji: w czasie przeszukiwania kamera podaje zdjęcia z przelotu testowego
 najbliższe aktualnej pozycji samolotu, proces wizji wykrywa i lokalizuje cele, a nadzór wizji wybiera dla każdego
@@ -89,7 +98,8 @@ celu wynik wizji albo punkt zapasowy; przed końcem przeszukiwania program podmi
 ```bash
 etap3/run_integrated.sh --help                                  # wszystkie opcje
 etap3/run_integrated.sh --dataset zdjecia2 --map --speedup 4    # lot zintegrowany z mapą
-etap3/run_integrated.sh --dataset zdjecia3 --dry-run            # tylko sprawdzenie konfiguracji i danych, bez lotu
+etap3/run_integrated.sh --dataset zdjecia3 --dry-run            # tylko wypisz polecenia, bez lotu
+etap3/run_flights.sh --speedup 4                                # wszystkie loty: I1, F1, F5, F7, F8, F10, I2
 ```
 
 | flaga | znaczenie |
@@ -97,11 +107,11 @@ etap3/run_integrated.sh --dataset zdjecia3 --dry-run            # tylko sprawdze
 | `--dataset <katalog>` | przelot testowy w katalogu głównym repo (zdjęcia + `telemetry.jsonl`), np. `zdjecia2` |
 | `--map` | mapa i konsola MAVProxy (podgląd także w QGroundControl, UDP 14550) |
 | `--speedup <N>` | przyspieszenie symulacji |
-| `--dry-run` | bez uruchamiania lotu (sprawdzenie wejścia) |
+| `--dry-run` | bez uruchamiania lotu (wypisuje polecenia) |
 | `--help` | opis opcji |
 | `--inject-…` | wstrzykiwanie awarii (kamera, proces wizji, brak celów; bateria jak w Etapie 2), przekazywane dalej do programu misji; lista w `--help` |
 
-Wyniki lotu: katalog przebiegu w `etap2/runs/` (log programu z modułami `camera`, `vision`, `supervisor`, raport, mapa).
+Wyniki lotu: katalog przebiegu w `etap2/runs/`: `etap2.log` (moduły `camera`, `integration`, `supervisor`, `faults`), `vision.log` (proces wizji), `integration.md` (klatki, cele z wizji vs Etap 1, decyzja nadzoru, zasoby wizji, kryteria), raport Etapu 2 i mapa.
 
 ### Etap 3: profilowanie (`etap3/profiling/run_profiling.sh`)
 

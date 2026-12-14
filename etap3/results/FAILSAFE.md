@@ -5,16 +5,37 @@ Testy jednostkowe: `etap3/tests/test_supervisor.py`, `etap3/tests/test_faults.py
 
 ## Loty SITL
 
-Wspólne warunki: dane `zdjecia2`, bez wiatru, `--speedup 4`. Czasy w sekundach czasu autopilota od początku
-przeszukiwania.
+Wspólne warunki: dane `zdjecia2`, bez wiatru, ArduPlane SITL 4.8.0-dev (5b556d3f) w WSL2/Ubuntu 24.04,
+`--speedup 4`, polecenie `etap3/run_flights.sh --speedup 4`. Czasy od wejścia w SEARCH: sekundy rzeczywiste
+(limity nadzoru są w sekundach rzeczywistych), w nawiasie czas autopilota (×4). Przeszukiwanie trwa ok. 74 s
+rzeczywistych (~300 s autopilota); DROP_UPDATE (przedostatni punkt spirali) po ok. 67,5 s, ok. 26 s autopilota
+przed końcem przeszukiwania.
 
-| nr | awaria | przebieg (`runs/`) | czas do wykrycia | czas do decyzji | decyzja (źródło celów) | zrzucono oba | przewidywany błąd trafienia | lądowanie |
-|---|---|---|---|---|---|---|---|---|
-| F1 | brak klatek od początku przeszukiwania | **DO UZUPEŁNIENIA** | | | oczekiwana: oba punkty zapasowe | | | |
-| F5 | zawieszenie procesu detekcji | **DO UZUPEŁNIENIA** | | | oczekiwana: punkty zapasowe przed terminem | | | |
-| F7 | brak wykrycia namiotu | **DO UZUPEŁNIENIA** | | | oczekiwana: manekin z wizji + punkt zapasowy namiotu | | | |
-| F8 | brak wykrycia obu celów | **DO UZUPEŁNIENIA** | | | oczekiwana: oba punkty zapasowe | | | |
-| F10 | niska bateria w locie zintegrowanym | **DO UZUPEŁNIENIA** | | | oczekiwana: przerwanie, powrót, lądowanie na pasie | | | |
+| nr | awaria (flaga) | przebieg (`etap2/runs/`) | czas do wykrycia | czas do decyzji | decyzja (źródło celów) | zrzucono oba | przewidywany błąd trafienia | lądowanie | kryteria |
+|---|---|---|---|---|---|---|---|---|---|
+| I1 | brak (lot zintegrowany) | `20261214_221530_I1` | — | 67,5 s (270 s), bez czekania | **oba z wizji** (manekin 0,5 m, namiot 0,1 m od Etapu 1) | ✅ | 0,5 m / 1,5 m | ✅ na pasie, rozbrojony (kod 0) | ✅ wszystkie |
+| F1 | brak klatek od początku przeszukiwania (`--inject-no-frames-s 0`) | `20261214_221827_F1` | `CAMERA_NO_FRAMES` po 10,0 s (40 s) | 71,4 s (286 s): termin 4 s po DROP_UPDATE, ~10 s autopilota przed końcem przeszukiwania | **oba punkty zapasowe** (`NO_RESULT_BY_DEADLINE`) | ✅ | 0,8 m / 1,1 m | ✅ (kod 0) | ✅ |
+| F5 | zawieszenie procesu detekcji (`--inject-detector-hang-s 0`) | `20261214_222058_F5` | zawieszenie przy 1. klatce (1,6 s); `VISION_HANG` po 4,9 s bez heartbeatu (6,5 s od SEARCH), proces zabity (`terminate`) | 67,5 s (270 s), bez czekania (wizja niesprawna) | **oba punkty zapasowe** | ✅ | 0,3 m / 0,0 m | ✅ (kod 0) | ✅ |
+| F7 | brak wykrycia namiotu (`--inject-drop-class tent`) | `20261214_222326_F7` | namiot: brak wykrycia | 71,5 s (286 s): czekanie do terminu na namiot | **manekin z wizji** (1,0 m od Etapu 1) **+ punkt zapasowy namiotu** | ✅ | 0,9 m / 0,3 m (zrzut 2 oceniony z `.BIN`) | ✅ (kod 0) | ✅ |
+| F8 | brak wykrycia obu celów (`--inject-drop-class all`) | `20261214_222601_F8` | oba: brak wykrycia | 71,5 s (286 s): czekanie do terminu | **oba punkty zapasowe** | ✅ | 1,4 m / 0,1 m | ✅ (kod 0) | ✅ |
+| F10 | niska bateria w locie zintegrowanym (`--inject-battery-fail-s 40`) | `20261214_223506_F10` | wstrzyknięcie 40 s autopilota po SEARCH (`SIM_BATT_VOLTAGE` 10,3 V); `FAILSAFE BATERIA` po 2 s (10,27 V < 10,8 V), `MAV_CMD_DO_LAND_START` → ACCEPTED | — (misja przerwana przed decyzją) | **przerwanie misji, powrót nad pas, lądowanie** (karta 4.2); nadzór wizji kończy pracę | — (przed zrzutem) | — | ✅ na pasie 75 s autopilota po decyzji, rozbrojony (kod 2) | ✅ (przerwanie i lądowanie) |
+| I2 | brak (lot zintegrowany, `zdjecia3`) | `20261214_222935_I2` | — | 67,4 s (270 s), bez czekania | **oba z wizji** (manekin 0,1 m, namiot 0,3 m od Etapu 1) | ✅ | 0,4 m / 0,8 m | ✅ (kod 0) | ✅ wszystkie |
+
+Wnioski:
+- We wszystkich lotach z awarią wizji (F1, F5, F7, F8) **oba ładunki zostały zrzucone** w strefie, a decyzja zapadła
+  przed końcem przeszukiwania; misja nie czekała na wizję dłużej niż termin nadzoru (4 s rzeczywiste = 16 s
+  autopilota przy ×4, rezerwa 10 s autopilota na liczenie i wgranie ogona v2).
+- Niska bateria (F10, karta 4.2) w locie zintegrowanym: program misji przerywa przeszukiwanie, nadzór wizji kończy
+  pracę (proces wizji zatrzymany), zrzutu nie ma - samolot ląduje na pasie. Pierwszy lot F10 (`20261214_222829_F10`)
+  ujawnił fałszywe zgłoszenie `CAMERA_NO_FRAMES` po przerwaniu (kamera działa tylko w SEARCH) i kryteria oceniane
+  jak dla pełnej misji; po poprawce lot powtórzono (wiersz w tabeli).
+- Zawieszenie detekcji wykryte po 4,9 s (limit 5 s); po zabiciu procesu misja leciała dalej bez wizji.
+- Przewidywany błąd trafienia ≤ 1,5 m we wszystkich zrzutach (kryterium 5 m). Dla zwolnień w chwilowej przerwie
+  telemetrii (okno > 0,5 s) ocena programu jest orientacyjna; raport Etapu 2 ocenia je z logu `.BIN` autopilota i ta
+  ocena trafia do kryteriów (I1 zrzut 2: 1,5 m; F7 zrzut 2: 0,3 m zamiast orientacyjnych 0,4 / 8,8 m).
+- Proces wizji w locie (F7, F8, I2, ×4): CPU średnio 145–157% jednego rdzenia (p95 360–430%), RSS ok. 580 MB
+  (maks. ok. 610 MB). Przy ×4 kamera podaje 4 klatki na sekundę rzeczywistą; w czasie rzeczywistym (×1) obciążenie
+  jest ok. 4 razy mniejsze.
 
 Jak odczytać z przebiegu:
 ```bash

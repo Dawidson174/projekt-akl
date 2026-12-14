@@ -103,8 +103,20 @@ zdjęciach. Danych nie poprawiamy; raport podaje obie odległości (wizja vs Eta
 
 | lot | przelot | wynik | klatki (ze zdjęciem / przetworzone / odrzucone) | cele z wizji vs Etap 1 | źródło celów | przewidywany błąd trafienia |
 |---|---|---|---|---|---|---|
-| I1 | `zdjecia2` | ✅ wszystkie kryteria; kod 0: start, oba zrzuty, lądowanie na pasie, rozbrojenie (`runs/20261214_221530_I1`) | 125 / 113 / 12 (12 = zdjęcia odrzucone filtrem Etapu 1: AGL, przechylenie) | manekin 0,5 m (R95 5,5 m, 3 obs.), namiot 0,1 m (R95 5,0 m, 6 obs.) | oba z wizji; decyzja 26 s przed końcem przeszukiwania, bez czekania (oba cele już wiarygodne) | 0,5 m (namiot), 0,4 m (manekin) |
-| I2 | `zdjecia3` | **DO UZUPEŁNIENIA (po locie SITL)** | | | | |
+| I1 | `zdjecia2` | ✅ wszystkie kryteria; kod 0: start, oba zrzuty, lądowanie na pasie, rozbrojenie (`etap2/runs/20261214_221530_I1`) | 125 / 113 / 12 (12 = zdjęcia odrzucone filtrem Etapu 1: AGL, przechylenie) | manekin 0,5 m (R95 5,5 m, 3 obs.), namiot 0,1 m (R95 5,0 m, 6 obs.) | oba z wizji; decyzja 26 s autopilota przed końcem przeszukiwania, bez czekania (oba cele już wiarygodne) | 0,5 m (namiot), 1,5 m (manekin; zwolnienie w przerwie telemetrii, ocena z `.BIN`) |
+| I2 | `zdjecia3` | ✅ wszystkie kryteria; kod 0 (`etap2/runs/20261214_222935_I2`) | 117 / 116 / 1 | manekin 0,1 m (R95 5,2 m, 3 obs.), namiot 0,3 m (R95 5,7 m, 2 obs.) | oba z wizji; decyzja 26 s autopilota przed końcem przeszukiwania, bez czekania | 0,4 m (manekin), 0,8 m (namiot) |
+
+Wspólne warunki: bez wiatru, ArduPlane SITL 4.8.0-dev (5b556d3f) w WSL2/Ubuntu 24.04, `--speedup 4`. Odległość
+pozycji zdjęcia od samolotu w SITL: mediana 4,5 m (I1) i 4,2 m (I2), maksimum < 30 m (limit `replay_max_dist_m`).
+Manekin z `mission_input.yaml` leży 65,5 m (I1) i 98,8 m (I2) od manekina z wizji, tak jak od celu Etapu 1 - rozbieżność
+danych wejściowych, nie błąd wizji; w locie zintegrowanym zrzut idzie na cel z wizji.
+
+**Zasoby procesu wizji w locie** (pomiar `psutil` co 1 s w czasie przeszukiwania, raport `integration.md`; komputer
+deweloperski, CPU, PyTorch): CPU średnio 145–157% jednego rdzenia (p95 360–430%), RSS ok. 580 MB (maks. ok. 610 MB).
+Przy `--speedup 4` kamera podaje 4 klatki na sekundę rzeczywistą, więc w czasie rzeczywistym obciążenie jest ok. 4 razy
+mniejsze (≈ 40% rdzenia). Wartości nie są pomiarem na Jetsonie (rozdz. „Profilowanie”).
+
+Loty awaryjne F1–F10 (z tym samym kodem integracji): [`etap3/results/FAILSAFE.md`](../../etap3/results/FAILSAFE.md).
 
 ## 7. Ograniczenia
 
@@ -113,3 +125,5 @@ zdjęciach. Danych nie poprawiamy; raport podaje obie odległości (wizja vs Eta
 - Proces wizji nie jest restartowany po awarii (rozdz. „Procedury awaryjne”).
 - Czas w SITL przyspieszonym (`--speedup`): okres kamery liczony w czasie autopilota, limity nadzoru w sekundach
   rzeczywistych (termin decyzji przeliczany przez zmierzony stosunek czasów).
+- Przy ×4 zdarzają się chwilowe przerwy telemetrii programu (okno > 0,5 s) w chwili zwolnienia; program oznacza takie
+  zwolnienie jako niepewne, a raport ocenia je z logu `.BIN` autopilota (Etap 2, rozdz. 4).

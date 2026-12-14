@@ -32,7 +32,13 @@ Misja nie może czekać w nieskończoność na wizję, dlatego każde oczekiwani
 `decision_max_wait_s`, ale nigdy tak długo, by do końca przeszukiwania zostało mniej niż
 `update_min_time_left_s + plan_margin_s` (czas na policzenie i wgranie ogona v2, ta sama zasada co
 `drop.update_min_time_left_s` w Etapie 2). Czekanie kończy się wcześniej, gdy oba cele są wiarygodne albo wizja
-jest niesprawna.
+jest niesprawna. Czas do końca przeszukiwania i rezerwa są w sekundach czasu autopilota, czekanie w sekundach
+rzeczywistych: zapas jest dzielony przez zmierzony stosunek czasów (SITL `--speedup`). W lotach ×4: DROP_UPDATE
+ok. 26 s autopilota przed końcem przeszukiwania, zapas (26 − 6 − 4) / 4 = 4 s rzeczywiste.
+
+**Koniec nadzoru.** Po decyzji proces wizji jest zatrzymywany (zwalnia CPU na przelot zrzutowy i lądowanie), a nadzór
+nie zgłasza już awarii kamery. Tak samo, gdy misja opuści przeszukiwanie przed decyzją (np. failsafe baterii, F10):
+zrzutu nie będzie, więc wizja nie jest potrzebna.
 
 **Po awarii bez restartu.** Zawieszony proces jest zabijany i traktowany jak awaria; procesu wizji nie
 uruchamiamy ponownie. Uzasadnienie: ponowne wczytanie modelu i rozgrzanie detektora trwa kilka–kilkanaście sekund,
@@ -104,11 +110,11 @@ wstrzyknięcia, chwilę wykrycia (`FAILSAFE ...`, moduł `supervisor`) i decyzj�
 
 | nr | awaria | flagi | wykrycie | decyzja | uzasadnienie | test jednostkowy | SITL |
 |---|---|---|---|---|---|---|---|
-| F1 | brak klatek od początku przeszukiwania | `--inject-no-frames-s 0` | `CAMERA_NO_FRAMES` po `frame_timeout_s` | oba punkty zapasowe | brak danych o celach | `test_no_frames_timeout_logged_once`, `test_no_frames_from_t` | **DO UZUPEŁNIENIA (po lotach)** |
-| F5 | zawieszenie procesu detekcji | `--inject-detector-hang-s 0` | `VISION_HANG` po `heartbeat_timeout_s`, zabicie procesu | punkty zapasowe przed terminem (albo cele sprzed zawieszenia, jeśli wiarygodne) | zawieszony proces nie odda wyniku; czekanie nie może blokować misji | `test_stale_heartbeat_kills_process_permanent_failure`, `test_real_hung_process_detected_and_killed`, `test_detector_hang_process_then_killed` | **DO UZUPEŁNIENIA (po lotach)** |
-| F7 | brak wykrycia namiotu | `--inject-drop-class tent` | namiot: brak wykrycia | manekin z wizji + punkt zapasowy namiotu | karta 4.1: jeden cel wykryty | `test_one_missing_vision_plus_fallback`, `test_drop_one_class_detections_and_targets` | **DO UZUPEŁNIENIA (po lotach)** |
-| F8 | brak wykrycia obu celów | `--inject-drop-class all` | oba: brak wykrycia | oba punkty zapasowe | karta 4.1: żaden cel nie wykryty | `test_none_detected_both_fallback`, `test_drop_both_classes` | **DO UZUPEŁNIENIA (po lotach)** |
-| F10 | niska bateria w locie zintegrowanym (karta 4.2) | `--inject-battery-fail-s T` (Etap 2) | `SYS_STATUS` < 10,8 V przez 2 s | przerwanie misji, powrót, lądowanie na pasie | jak w Etapie 2 | testy Etapu 2 | **DO UZUPEŁNIENIA (po lotach)** |
+| F1 | brak klatek od początku przeszukiwania | `--inject-no-frames-s 0` | `CAMERA_NO_FRAMES` po `frame_timeout_s` | oba punkty zapasowe | brak danych o celach | `test_no_frames_timeout_logged_once`, `test_no_frames_from_t` | ✅ `20261214_221827_F1`: `CAMERA_NO_FRAMES` po 10,0 s, decyzja przed końcem przeszukiwania (termin), oba punkty zapasowe, oba zrzuty (0,8 / 1,1 m), lądowanie na pasie |
+| F5 | zawieszenie procesu detekcji | `--inject-detector-hang-s 0` | `VISION_HANG` po `heartbeat_timeout_s`, zabicie procesu | punkty zapasowe przed terminem (albo cele sprzed zawieszenia, jeśli wiarygodne) | zawieszony proces nie odda wyniku; czekanie nie może blokować misji | `test_stale_heartbeat_kills_process_permanent_failure`, `test_real_hung_process_detected_and_killed`, `test_detector_hang_process_then_killed` | ✅ `20261214_222058_F5`: `VISION_HANG` 4,9 s po zawieszeniu, proces zabity, oba punkty zapasowe bez czekania, oba zrzuty (0,3 / 0,0 m), lądowanie na pasie |
+| F7 | brak wykrycia namiotu | `--inject-drop-class tent` | namiot: brak wykrycia | manekin z wizji + punkt zapasowy namiotu | karta 4.1: jeden cel wykryty | `test_one_missing_vision_plus_fallback`, `test_drop_one_class_detections_and_targets` | ✅ `20261214_222326_F7`: manekin z wizji (1,0 m od Etapu 1) + punkt zapasowy namiotu, oba zrzuty (0,9 / 0,3 m), lądowanie na pasie |
+| F8 | brak wykrycia obu celów | `--inject-drop-class all` | oba: brak wykrycia | oba punkty zapasowe | karta 4.1: żaden cel nie wykryty | `test_none_detected_both_fallback`, `test_drop_both_classes` | ✅ `20261214_222601_F8`: oba punkty zapasowe (termin), oba zrzuty (1,4 / 0,1 m), lądowanie na pasie |
+| F10 | niska bateria w locie zintegrowanym (karta 4.2) | `--inject-battery-fail-s T` (Etap 2) | `SYS_STATUS` < 10,8 V przez 2 s | przerwanie misji, powrót, lądowanie na pasie | jak w Etapie 2 | testy Etapu 2 | ✅ `20261214_223506_F10`: 10,27 V < 10,8 V przez 2 s, `DO_LAND_START` przyjęte, nadzór wizji kończy pracę, lądowanie na pasie (kod 2) |
 | — | awaria procesu (wyjątek / `exit 1`) | `--inject-detector-crash-s T` | `VISION_CRASH` | cele sprzed awarii, jeśli wiarygodne, inaczej punkty zapasowe | proces bez restartu (rozdz. 2) | `test_crash_uses_last_result_before_failure`, `test_detector_crash_exit_process`, `test_detector_crash_exception_process` | tylko testy jednostkowe |
 | — | klatki uszkodzone | `--inject-corrupt-frames truncated\|black` | wizja odrzuca klatkę (`frames_bad`), brak detekcji | jak przy braku wykrycia | — | `test_truncated_frame`, `test_black_frame` | tylko testy jednostkowe |
 | — | zawieszenie strumienia | `--inject-stream-hang-s T` | `CAMERA_NO_FRAMES` | jak F1 | — | `test_stream_hang_blocks_until_stop` + reguła F1 | tylko testy jednostkowe |

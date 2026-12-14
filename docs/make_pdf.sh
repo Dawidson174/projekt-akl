@@ -24,6 +24,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 # bez ręcznego spisu treści i bloków mermaid (zostaje obrazek pod blokiem); odnośniki względne zostają
 awk '
+  {sub(/\r$/, "")}
   /^\*\*Spis treści\*\*/ {skip=1; next}
   skip && /^---$/ {skip=0; next}
   skip {next}
