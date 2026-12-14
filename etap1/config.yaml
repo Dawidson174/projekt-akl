@@ -1,0 +1,172 @@
+# Konfiguracja Etapu 1 projektu AKL. Wszystkie parametry w jednym miejscu - kod nie zawiera
+# współrzędnych ani stałych kamery/ładunku.
+
+paths:
+  train_data: ../train_data          # oryginalny eksport Roboflow (tylko do odczytu)
+  yolo_data: data/yolo               # podzbiór treningowy generowany przez src.prepare_data
+  results: results
+  model: models/best.pt              # finalne wagi detektora (kopiowane po treningu)
+
+logging:
+  dir: logs
+
+# --- Strefa i punkty od prowadzącego ---------------------------------------------------------
+search_zone:                         # (lat, lon) narożniki strefy przeszukiwania
+  - [52.2385992, 16.2327826]
+  - [52.2379620, 16.2361719]
+  - [52.2389828, 16.2366769]
+  - [52.2396200, 16.2332876]
+
+datasets:                            # klucz = nazwa katalogu z przelotem
+  zdjecia2:
+    search_end: [52.2386846, 16.2320990]   # punkt końca przeszukiwania od prowadzącego (przelot drona z Etapu 1)
+  zdjecia3:
+    search_end: [52.2388280, 16.2346714]
+
+# --- Platforma docelowa (stałopłat) -----------------------------------------------------------
+# Kotwice (&...) pozwalają używać tych samych wartości w sekcjach search/drop bez powtarzania liczb.
+platform:
+  type: fixed_wing
+  agl_m: &agl 50.0                   # wysokość lotu nad terenem
+  speed_min_ms: &v_min 12.0
+  speed_max_ms: &v_max 20.0
+  speed_nominal_ms: &v_nom 14.0
+  bank_max_deg: &bank_max 30.0       # => R_min = V^2 / (g tan(phi)) = 34.6 m przy 14 m/s
+
+# --- Planer trasy przeszukiwania (src.search_planner) -----------------------------------------
+search:
+  pattern: spiral                    # spiral (od środka na zewnątrz, domyślny) | lawnmower_skip | lawnmower | lanes_optimal
+  compare_patterns: [spiral, lawnmower_skip, lawnmower, lanes_optimal]   # warianty w tabeli porównania
+  speed_ms: *v_nom
+  agl_m: *agl
+  turn_bank_deg: *bank_max           # przechylenie w zakrętach trasy (promień zakrętu z tej wartości)
+  # Orientacja kadru względem kadłuba: który bok kadru leży wzdłuż kierunku lotu.
+  # auto = z kalibracji montażu (data/mount_calibration.json: rot90/rot270 => dłuższy bok wzdłuż lotu)
+  camera_long_side: auto             # auto | along_track | cross_track
+  overlap_cross: 0.20                # nakładanie kadrów w poprzek trasy (min.)
+  overlap_along: 0.60                # nakładanie kolejnych kadrów wzdłuż trasy (min.)
+  photo_rate_hz: auto                # auto = z overlap_along i prędkości; albo liczba [Hz]
+  max_useful_bank_deg: 10.0          # kadry przy większym przechyleniu nie liczą się do pokrycia (ukośne)
+  roll_rate_deg_s: 45.0              # szybkość zmiany przechylenia (wejście/wyjście z zakrętu)
+  turn_margin_m: 10.0                # przedłużenie prostej poza strefę przed zakrętem (wejście w przechylenie)
+  spiral_turn: left                  # kierunek okrążania spirali (left = przeciwnie do wskazówek zegara)
+  first_leg_heading_deg: auto        # auto = zwrot osi strefy z kursem w [0, 180); albo kurs przybliżony
+  skip_lanes: 2                      # lawnmower_skip: przeskok co drugi pas
+  coverage_grid_m: 1.0               # siatka oceny pokrycia
+  sample_step_m: 1.0                 # krok próbkowania trasy
+  out_dir: results/search_plan
+
+# --- Eksport misji ArduPilot (QGC WPL 110) ----------------------------------------------------
+mission:
+  home: null                         # [lat, lon, alt_msl]; null => środek strefy, wysokość terenu z NMT
+  takeoff: true                      # NAV_TAKEOFF na początku misji
+  takeoff_pitch_deg: 15.0
+  camera_trigger: true               # DO_SET_CAM_TRIGG_DIST na początku/końcu przeszukiwania
+  turn_wp_spacing_m: 25.0            # punkty pośrednie na zakrętach (żeby autopilot leciał zaplanowanym łukiem)
+  file: search_mission.waypoints
+
+# Punkty zapasowe (failsafe Etapu 3, karta rozdz. 4.1): używane, gdy któregoś celu nie wykryto
+# albo dane są niewiarygodne. Domyślnie: środki zachodniej i wschodniej połowy strefy (wzdłuż jej
+# dłuższej osi) - minimalizują średnią odległość do celu leżącego gdziekolwiek w danej połowie.
+# Użytkownik może je nadpisać.
+fallback_targets:
+  mannequin: [52.2389503, 16.2338824]
+  tent: [52.2386317, 16.2355771]
+
+# --- Kamera ----------------------------------------------------------------------------------
+camera:
+  model: AR0234
+  width_px: 1920
+  height_px: 1200
+  pixel_size_um: 3.0                 # EXIF FocalPlaneXResolution 3333.33 px/cm
+  focal_mm: 8.0
+  distortion: none                   # założenie: brak kalibracji dystorsji
+  # Montaż kamery względem kadłuba (wyznaczany w src.geo calibrate; patrz docs)
+  mount:
+    variant: auto                    # auto = wybór z kalibracji; albo nazwa wariantu np. "rot90"
+    roll_offset_deg: 0.0
+    pitch_offset_deg: 0.0
+    yaw_offset_deg: 0.0
+    latency_scale: 1.0               # skala korekty opóźnienia zdjęcie-pozycja (gdy variant != auto)
+
+# --- Wysokość / teren ------------------------------------------------------------------------
+altitude:
+  source: dem                        # dem | fixed
+  terrain_msl_m: null                # null => pobierz z DEM (cache w data/terrain.json); liczba => użyj
+  fixed_agl_m: 50.0                  # używane gdy source=fixed
+  dem_cache: data/terrain.json
+  sigma_agl_m: 2.0                   # niepewność wysokości AGL (1 sigma) do propagacji błędu
+
+# --- Filtrowanie zdjęć do geolokalizacji -----------------------------------------------------
+image_filter:
+  agl_tolerance_m: 10.0              # odrzuć, gdy |AGL - mediana AGL przelotu| > tol.
+  max_abs_roll_deg: 25.0
+  max_abs_pitch_deg: 35.0
+  max_position_age_s: 0.5
+  min_groundspeed_ms: 0.0
+  require_fix: true
+
+# --- Detektor --------------------------------------------------------------------------------
+detector:
+  base_weights: yolo26n.pt
+  imgsz: 960
+  conf: 0.25                         # próg pewności do CSV / geolokalizacji
+  iou: 0.5
+  device: mps
+  clahe: false                       # normalizacja jasności przy inferencji (patrz raport)
+  train:
+    n_empty: 1000
+    tent_oversample: 1               # obrazy z namiotem powielone 1x dodatkowo
+    max_side: 1920
+    seed: 0
+    epochs: 40
+    time_h: 2.0
+    batch: 8
+    workers: 4
+    patience: 15
+
+# --- Geolokalizacja / niepewność -------------------------------------------------------------
+geo:
+  sigma_att_deg: 1.5                 # błąd orientacji (1 sigma) na każdą oś
+  mc_samples: 200                    # próbki Monte Carlo na detekcję
+  sigma_pixel_px: 5.0                # niepewność środka bbox
+
+# --- Łączenie detekcji -----------------------------------------------------------------------
+fuse:
+  eps_m: 6.0                         # promień DBSCAN
+  min_samples: 1
+  min_conf: 0.25
+  min_observations: 2                # mniejsze skupiska => niska wiarygodność (log)
+
+# --- Ładunek i balistyka ---------------------------------------------------------------------
+payload:
+  mass_kg: 0.5
+  cd: 0.47                           # kula ~0.47; worek/butelka 0.5-1.0
+  area_m2: 0.0079                    # przekrój kuli fi 10 cm
+  air_density: 1.20                  # kg/m^3 (~20 C, 1000 hPa)
+  release_delay_s: 0.2               # opóźnienie mechanizmu zwolnienia
+  dt_s: 0.001
+  wind_ne_ms: [0.0, 0.0]             # wiatr (N, E) [m/s]; domyślnie 0
+  g: 9.80665
+
+# --- Planowanie zrzutu -----------------------------------------------------------------------
+drop:
+  agl_m: *agl
+  speed_ms: *v_nom                   # prędkość przelotu zrzutowego (względem ziemi)
+  speed_min_ms: *v_min               # kontrola prędkości względem powietrza przy wietrze
+  speed_max_ms: *v_max
+  speeds_table_ms: [12, 14, 16, 18, 20]
+  bank_max_deg: *bank_max
+  straight_min_m: 50.0               # minimalny prosty odcinek przed pierwszym zwolnieniem (D1)
+  straight_after_m: 30.0             # prosta za drugim zwolnieniem (D2), zanim wolno zakręcić
+  min_release_interval_s: 1.0        # min. odstęp czasu między zwolnieniami (dwa kanały serwa, DO_SET_SERVO)
+  approach_headings_step_deg: 5.0    # krok kursu przy jednym punkcie zrzutu (brak prostej przez dwa cele)
+  # Skąd brać punkt końca przeszukiwania (start dojścia do przelotu zrzutowego):
+  # planner = koniec trasy z src.search_planner; config = datasets.<przelot>.search_end (od prowadzącego)
+  search_end_source: planner
+
+# --- Kalibracja montażu kamery (src.calibrate) ------------------------------------------------
+calibration:
+  min_conf: 0.4                      # tylko pewne detekcje biorą udział w kalibracji
+  use_gcp: true                      # dodaj punkt kontrolny (data/gcp.json z src.gcp_check) do kryterium
+  gcp_guess_latlon: [52.23856, 16.23283]   # przybliżone położenie krzyża na drodze kołowania (okno szukania na ortofoto)
