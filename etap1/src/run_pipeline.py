@@ -118,13 +118,19 @@ def main() -> None:
     else:
         from .detect import Detector, run_on_dataset
         d = cfg["detector"]
-        weights = a.weights or str(cfg_dir / cfg["paths"]["model"])
-        try:
-            det = Detector(weights, d["imgsz"], d["conf"], d["iou"], d["device"], d["clahe"])
-        except Exception as e:  # np. MPS niedostępne
-            log.error(f"Nie można uruchomić detektora na {d['device']}: {e} - próba na CPU")
-            det = Detector(weights, d["imgsz"], d["conf"], d["iou"], "cpu", d["clahe"])
-        dets = run_on_dataset(det, ds_path, out)
+        if d.get("backend", "ultralytics") == "onnxruntime":  # lekki detektor bez PyTorch (src/detect_ort.py)
+            from .detect_ort import OrtDetector
+            det = OrtDetector(a.weights or str(cfg_dir / d["onnx_weights"]), d["conf"], d["iou"],
+                              d.get("threads", 0), d["clahe"])
+        else:
+            weights = a.weights or str(cfg_dir / cfg["paths"]["model"])
+            try:
+                det = Detector(weights, d["imgsz"], d["conf"], d["iou"], d["device"], d["clahe"], d.get("threads", 0))
+            except Exception as e:  # np. MPS niedostępne
+                log.error(f"Nie można uruchomić detektora na {d['device']}: {e} - próba na CPU")
+                det = Detector(weights, d["imgsz"], d["conf"], d["iou"], "cpu", d["clahe"], d.get("threads", 0))
+        only = set(tel.file[tel.usable]) if d.get("skip_unusable", False) else None
+        dets = run_on_dataset(det, ds_path, out, only=only)
     if a.simulate_missing:
         drop = ["mannequin", "tent"] if a.simulate_missing == "both" else [a.simulate_missing]
         dets = dets[~dets.class_name.isin(drop)]
