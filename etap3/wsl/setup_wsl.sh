@@ -6,7 +6,7 @@
 set -euo pipefail
 SRC=""; BRANCH="etap3/a-integracja"; SKIP_AP=0
 AP_DIR="${ARDUPILOT_DIR:-$HOME/Documents/ArduPilot}"
-AP_COMMIT="5b556d3f"                 # ArduPlane V4.8.0-dev, ta sama wersja co w Etapie 2 (README_ZESPOL.md)
+AP_COMMIT="5b556d3ffd9dae2985f849d8adc253449f01ecb8"   # ArduPlane V4.8.0-dev, ta sama wersja co w Etapie 2 (README_ZESPOL.md)
 PROJ="$HOME/projekt-akl"
 REPO_URL="https://github.com/Dawidson174/projekt-akl.git"
 while [[ $# -gt 0 ]]; do
@@ -19,6 +19,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 step() { echo; echo "=== $*"; }
+trap 'echo "EXIT $?"' EXIT                      # prawdziwy kod wyjścia na końcu logu (etap3/wsl/progress.sh)
+retry() { local n; for n in 1 2 3 4 5; do "$@" && return 0; echo "Ponowienie ($n/5): $*"; sleep 5; done; return 1; }
+export GIT_HTTP_VERSION=HTTP/1.1
+git config --global http.version HTTP/1.1      # długie pobrania z GitHuba: HTTP/2 zrywa strumień (curl 92)
+git config --global http.postBuffer 524288000
 
 step "Pakiety systemowe i Python 3.10"
 sudo apt-get update -y
@@ -30,15 +35,17 @@ fi
 sudo apt-get install -y python3.10 python3.10-venv python3.10-dev libgl1 libglib2.0-0
 
 if [[ $SKIP_AP -eq 0 ]]; then
-  step "ArduPilot ($AP_COMMIT) w $AP_DIR"
-  if [[ ! -d "$AP_DIR/.git" ]]; then
-    mkdir -p "$(dirname "$AP_DIR")"
-    git clone https://github.com/ArduPilot/ardupilot.git "$AP_DIR"
-  fi
+  step "ArduPilot (${AP_COMMIT:0:8}) w $AP_DIR"
+  # tylko potrzebny commit i płytkie moduły (pełna historia ~2 GB zrywa się przy wolnym łączu)
+  mkdir -p "$AP_DIR"
   cd "$AP_DIR"
-  git fetch --quiet origin || true
-  git checkout --quiet "$AP_COMMIT"
-  git submodule update --init --recursive --quiet
+  [[ -d .git ]] || git init -q
+  git remote get-url origin >/dev/null 2>&1 || git remote add origin https://github.com/ArduPilot/ardupilot.git
+  if [[ "$(git rev-parse HEAD 2>/dev/null)" != "$AP_COMMIT" ]]; then
+    retry git fetch --depth 1 origin "$AP_COMMIT"
+    git checkout -q -f FETCH_HEAD
+  fi
+  retry git submodule update --init --recursive --depth 1 --jobs 4
   if [[ ! -f "$HOME/.akl_prereqs_done" ]]; then
     step "Zależności ArduPilota (install-prereqs-ubuntu.sh: kompilator, MAVProxy w ~/venv-ardupilot)"
     Tools/environment_install/install-prereqs-ubuntu.sh -y
