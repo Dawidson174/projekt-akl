@@ -29,12 +29,17 @@ FLIGHTS = {  # nazwa przebiegu -> opis
     "I1": ("Lot zintegrowany I1", "zdjecia2, bez awarii: cele z wizji, zrzut, lądowanie"),
     "I2": ("Lot zintegrowany I2", "zdjecia3, bez awarii: cele z wizji, zrzut, lądowanie"),
     "F1": ("F1: brak klatek z kamery", "kamera nie podaje klatek od początku przeszukiwania"),
+    "F2": ("F2: klatki uszkodzone (ucięty JPEG)", "kamera podaje ucięte pliki JPEG"),
+    "F3": ("F3: zawieszenie strumienia", "odczyt strumienia kamery zawiesza się"),
+    "F4": ("F4: klatki uszkodzone (czarne)", "kamera podaje czarne klatki"),
     "F5": ("F5: zawieszenie detekcji", "proces wizji zawiesza się przy pierwszej klatce"),
+    "F6": ("F6: awaria procesu detekcji", "proces wizji kończy się z kodem 1 przy pierwszej klatce"),
     "F7": ("F7: brak wykrycia namiotu", "wizja nie widzi namiotu"),
     "F8": ("F8: brak wykrycia obu celów", "wizja nie widzi żadnego celu"),
+    "F9": ("F9: niewiarygodne dane", "cele z wizji mają R95 większe niż dopuszczalne (próg 2 m)"),
     "F10": ("F10: niska bateria", "napięcie spada w czasie przeszukiwania (karta 4.2)"),
 }
-ORDER = ["I1", "I2", "F1", "F5", "F7", "F8", "F10"]
+ORDER = ["I1", "I2", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10"]
 TS = re.compile(r"^(\d{4}-\d\d-\d\dT[\d:.]+)Z \|")
 STATE_PL = {"PREFLIGHT": "przygotowanie", "UPLOAD": "wgrywanie misji", "ARM": "uzbrojenie", "TAKEOFF": "start",
             "TRANSIT": "przelot do strefy", "SEARCH": "przeszukiwanie", "DROP_UPDATE": "decyzja o zrzucie",

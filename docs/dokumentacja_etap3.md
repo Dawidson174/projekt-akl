@@ -18,7 +18,7 @@ Wszystkie liczby pochodzą z plików w repozytorium (wyniki, logi przebiegów).
 5. [Procedury awaryjne](#5-procedury-awaryjne)
 6. [Profilowanie i optymalizacja](#6-profilowanie-i-optymalizacja)
 7. [Logi i odtworzenie misji](#7-logi-i-odtworzenie-misji)
-8. [Ograniczenia](#8-ograniczenia)
+8. [Ograniczenia i możliwe usprawnienia](#8-ograniczenia-i-możliwe-usprawnienia)
 9. [Wyniki](#9-wyniki)
 
 ---
@@ -316,7 +316,10 @@ jest kompletny także po awarii. Moduły Etapu 3 logują pod nazwami `camera`, `
 — `FAILSAFE VISION_HANG` (heartbeat nieświeży 5,0 s, proces zabity `terminate`), potem `FAILSAFE DECYZJA: oba punkty
 zapasowe` z przyczyną; `mission_v2.md` — D1/D2 na punktach zapasowych; `ZRZUT 1/2` i `LANDED` jak wyżej.
 
-## 8. Ograniczenia
+## 8. Ograniczenia i możliwe usprawnienia
+
+**Ograniczenia:**
+
 
 - **Brak pomiarów na komputerze docelowym (Jetson).** Profilowanie wykonano na CPU komputera deweloperskiego;
   ścieżka ONNX → TensorRT FP16 jest przygotowana, ale nie sprawdzona.
@@ -328,15 +331,33 @@ zapasowe` z przyczyną; `mission_v2.md` — D1/D2 na punktach zapasowych; `ZRZUT
 - **Zdjęcia w locie pochodzą z przelotów testowych** (wielowirnikowiec, inna wysokość i orientacja niż stałopłat
   w SITL), dobierane według pozycji samolotu. Położenie manekina wyznaczone z tych zdjęć i położenie przyjęte
   w danych wejściowych misji różnią się: manekin 66,0 m (`zdjecia2`) i 98,9 m (`zdjecia3`), namiot 0,0 m i 23,8 m.
-W locie zintegrowanym zrzut idzie na cel z wizji (zgodny z Etapem 1 do 0,5 m), więc rozbieżność nie wpływa na
-trafienie w cel widoczny na zdjęciach; danych wejściowych nie zmienialiśmy, raport podaje obie odległości.
+  W locie zintegrowanym zrzut idzie na cel z wizji (zgodny z Etapem 1 do 0,5 m), więc rozbieżność nie wpływa na
+  trafienie w cel widoczny na zdjęciach; danych wejściowych nie zmienialiśmy, raport podaje obie odległości.
 - **Chwilowe przerwy telemetrii przy SITL ×4:** zwolnienie w przerwie danych (okno > 0,5 s) program oznacza jako
   niepewne; ocena trafienia pochodzi wtedy z logu `.BIN` autopilota (I1, F7: po 1 zwolnieniu).
-- **Testy awarii tylko częściowo w SITL:** F1, F5, F7, F8, F10 w SITL, pozostałe przypadki testami jednostkowymi.
+- **Awarie wstrzykiwane programowo:** wszystkie sytuacje z karty 4.1 i 4.2 sprawdzono w SITL (F1–F10), ale awarie
+  są symulowane w programie (brak klatek, uszkodzone pliki, zawieszenie, `exit 1`), a nie na prawdziwej kamerze.
 - **Model ładunku i świat SITL:** parametry ładunku założone, model fizyczny `plane` to typowy model SITL, a nie
   konkretny płatowiec; dobieg i przyziemienie trzeba zmierzyć od nowa dla prawdziwego samolotu.
 - **Geolokalizacja:** błąd bezwzględny ograniczony przez GPS (R95 ≈ 5 m), brak kalibracji dystorsji obiektywu,
   kalibracja montażu kamery z jednego punktu kontrolnego (dla innego samolotu i montażu trzeba ją powtórzyć).
+
+**Analiza błędów** (loty SITL, rozdz. 9): przewidywany błąd trafienia 0,0–1,5 m (kryterium 5 m) wynika głównie
+z odchyłki toru od prostej zrzutowej i z chwili zwolnienia (pętla misji ArduPlane 10 Hz); błąd położenia celu z wizji
+względem Etapu 1 to 0,1–1,0 m, a jego niepewność bezwzględna (R95 ≈ 5 m) pochodzi z GPS zdjęć. Największe ryzyko dla
+trafienia w prawdziwy obiekt to więc błąd geolokalizacji (GPS, montaż kamery), a nie wykonanie zrzutu.
+
+**Możliwe usprawnienia:**
+- **Jetson:** detektor ONNX → TensorRT FP16 na GPU i pomiar zasobów na komputerze docelowym (ścieżka przygotowana).
+- **Restart procesu wizji** po awarii, gdy do decyzji zostało dość czasu (lekki detektor ONNX gotowy po 0,8 s).
+- **Prawdziwa kamera** zamiast zdjęć testowych: wyzwalanie zdjęć z autopilota (`CAMERA_FEEDBACK`) i poza z chwili
+  wykonania zdjęcia; wtedy test zawieszenia strumienia na sprzęcie.
+- **Dokładniejsze cele:** filtr Kalmana / ważenie obserwacji po geometrii (wysokość, przechylenie), kalibracja
+  dystorsji obiektywu, kilka punktów kontrolnych do kalibracji montażu kamery.
+- **Wiatr:** krótsze przeszukiwanie przy silnym wietrze (pasy z wiatrem / pod wiatr, mniejsze nakładanie przy
+  stabilnym przechyleniu) i estymata wiatru z ostatnich prostych zamiast średniej z okna.
+- **Decyzja wcześniej:** podmiana ogona misji, gdy oba cele są wiarygodne przed końcem spirali, zamiast zawsze na
+  przedostatnim punkcie (krótsza misja).
 
 ## 9. Wyniki
 

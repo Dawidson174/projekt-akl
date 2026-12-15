@@ -2,11 +2,12 @@
 #   powershell -ExecutionPolicy Bypass -File etap3\demo\lot_na_zywo.ps1                 # I1, x4
 #   powershell -ExecutionPolicy Bypass -File etap3\demo\lot_na_zywo.ps1 -Lot F5          # awaria: zawieszenie detekcji
 #   powershell -ExecutionPolicy Bypass -File etap3\demo\lot_na_zywo.ps1 -Lot F7 -Speedup 8
-# Loty: I1, I2 (bez awarii), F1 (brak klatek), F5 (zawieszenie detekcji), F7 (brak namiotu), F8 (brak obu), F10 (bateria).
+# Loty: I1, I2 (bez awarii), F1 (brak klatek), F2/F4 (klatki ucięte/czarne), F3 (zawieszenie strumienia),
+# F5 (zawieszenie detekcji), F6 (awaria procesu), F7 (brak namiotu), F8 (brak obu), F9 (niewiarygodne dane), F10 (bateria).
 # Zmiana tempa w trakcie lotu: w oknie konsoli MAVProxy wpisz np.  param set SIM_SPEEDUP 8   (1 = czas rzeczywisty).
 # Log programu przewija się w tym oknie; po locie raport: etap2/runs/<data>_pokaz_<lot>/ (integration.md, map.html).
 param(
-    [ValidateSet("I1", "I2", "F1", "F5", "F7", "F8", "F10")][string]$Lot = "I1",
+    [ValidateSet("I1", "I2", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10")][string]$Lot = "I1",
     [int]$Speedup = 4,
     [switch]$NoMap,
     [string]$Distro = "Ubuntu-24.04"
@@ -16,12 +17,19 @@ $ErrorActionPreference = "Stop"
 $flags = @{
     "I1" = "--dataset zdjecia2"; "I2" = "--dataset zdjecia3";
     "F1" = "--dataset zdjecia2 --inject-no-frames-s 0"; "F5" = "--dataset zdjecia2 --inject-detector-hang-s 0";
+    "F2" = "--dataset zdjecia2 --inject-corrupt-frames truncated"; "F3" = "--dataset zdjecia2 --inject-stream-hang-s 0";
+    "F4" = "--dataset zdjecia2 --inject-corrupt-frames black";
+    "F6" = "--dataset zdjecia2 --inject-detector-crash-s 0 --inject-crash-mode exit";
+    "F9" = "--dataset zdjecia2 --etap3-config etap3/variants/f9_niewiarygodne.yaml";
     "F7" = "--dataset zdjecia2 --inject-drop-class tent"; "F8" = "--dataset zdjecia2 --inject-drop-class all";
     "F10" = "--dataset zdjecia2 --inject-battery-fail-s 40"
 }
 $opis = @{
     "I1" = "lot zintegrowany (zdjecia2): cele z wizji, zrzut, lądowanie"; "I2" = "lot zintegrowany (zdjecia3)";
     "F1" = "awaria kamery: brak klatek od początku przeszukiwania"; "F5" = "awaria: zawieszenie procesu detekcji";
+    "F2" = "awaria kamery: ucięte pliki JPEG"; "F3" = "awaria kamery: zawieszenie strumienia";
+    "F4" = "awaria kamery: czarne klatki"; "F6" = "awaria procesu detekcji (exit 1)";
+    "F9" = "niewiarygodne dane wizji (próg R95 2 m)";
     "F7" = "brak wykrycia namiotu"; "F8" = "brak wykrycia obu celów"; "F10" = "niska bateria w czasie przeszukiwania"
 }
 $map = if ($NoMap) { "" } else { "--map" }
