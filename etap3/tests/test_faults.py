@@ -156,6 +156,8 @@ def test_detector_crash_exception():
 
 def _detect_worker(inj, q):
     q.put("start")
+    q.close()
+    q.join_thread()         # "start" musi wyjść z kolejki przed os._exit (bez opróżniania wątku podającego)
     inj.before_detect()
     q.put("after")
 
