@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html>
+<head>
+    
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://netdna.bootstrapcdn.com/bootstrap/3.0.0/css/bootstrap-glyphicons.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/python-visualization/folium/folium/templates/leaflet.awesome.rotate.min.css"/>
+    
+            <meta name="viewport" content="width=device-width,
+                initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+            <style>
+                #map_25085e243e9d22528c84798e690cdc2f {
+                    position: relative;
+                    width: 100.0%;
+                    height: 100.0%;
+                    left: 0.0%;
+                    top: 0.0%;
+                }
+                .leaflet-container { font-size: 1rem; }
+            </style>
+
+            <style>html, body {
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            </style>
+
+            <style>#map {
+                position:absolute;
+                top:0;
+                bottom:0;
+                right:0;
+                left:0;
+                }
+            </style>
+
+            <script>
+                L_NO_TOUCH = false;
+                L_DISABLE_3D = false;
+            </script>
+
+        
+</head>
+<body>
+    
+    <div style='position:fixed;top:10px;left:50px;z-index:9999;background:white;padding:6px 10px;border-radius:4px;font:14px sans-serif'><b>Etap 3 - lot zintegrowany SITL 20261215_004532_F6</b></div><div id='akl-legend' style='position:fixed;bottom:24px;left:10px;z-index:9999;background:rgba(255,255,255,0.94);padding:8px 10px;border-radius:4px;font:12px sans-serif;line-height:1.75;box-shadow:0 1px 4px rgba(0,0,0,0.4)'><b>Legenda</b> <span style='font-size:11px;color:#555'>(kliknij, aby włączyć / wyłączyć)</span><div style='margin:2px 0 4px'><a href='#' onclick='aklAll(true);return false'>wszystko</a> · <a href='#' onclick='aklAll(false);return false'>nic</a></div><label style='display:block;cursor:pointer;white-space:nowrap'><input type='checkbox' checked onchange="aklToggle('runway', this.checked)" style='vertical-align:middle;margin:0'><span style='display:inline-block;width:34px;height:0;vertical-align:middle;margin:0 6px;border-top:3px solid white;box-shadow:0 0 0 1px #333;'></span>pas startowy i lądowisko</label><label style='display:block;cursor:pointer;white-space:nowrap'><input type='checkbox' checked onchange="aklToggle('zone', this.checked)" style='vertical-align:middle;margin:0'><span style='display:inline-block;width:34px;height:0;vertical-align:middle;margin:0 6px;border-top:3px solid yellow;'></span>strefa przeszukiwania</label><label style='display:block;cursor:pointer;white-space:nowrap'><input type='checkbox' checked onchange="aklToggle('targets', this.checked)" style='vertical-align:middle;margin:0'><span style='display:inline-block;width:12px;height:12px;background:gray;border-radius:50%;vertical-align:middle;margin:0 17px 0 13px;box-shadow:0 0 0 1px #333'></span>cele z mission_input.yaml (dane wejściowe, nieużyte do zrzutu)</label><label style='display:block;cursor:pointer;white-space:nowrap'><input type='checkbox' checked onchange="aklToggle('drop_targets', this.checked)" style='vertical-align:middle;margin:0'><span style='display:inline-block;width:12px;height:12px;background:red;border-radius:50%;vertical-align:middle;margin:0 17px 0 13px;box-shadow:0 0 0 1px #333'></span>cele zrzutu: z wizji (czerwony/niebieski) / punkt zapasowy (pomarańczowy)</label><label style='display:block;cursor:pointer;white-space:nowrap'><input type='checkbox' checked onchange="aklToggle('fallback', this.checked)" style='vertical-align:middle;margin:0'><span style='display:inline-block;width:12px;height:12px;border:2px solid orange;border-radius:50%;vertical-align:middle;margin:0 17px 0 13px;box-sizing:border-box'></span>punkty zapasowe (failsafe)</label><label style='display:block;cursor:pointer;white-space:nowrap'><input type='checkbox' checked onchange="aklToggle('plan', this.checked)" style='vertical-align:middle;margin:0'><span style='display:inline-block;width:34px;height:0;vertical-align:middle;margin:0 6px;border-top:2px dashed deepskyblue;'></span>plan misji (punkty NAV)</label><label style='display:block;cursor:pointer;white-space:nowrap'><input type='checkbox' checked onchange="aklToggle('track', this.checked)" style='vertical-align:middle;margin:0'><span style='display:inline-block;width:34px;height:0;vertical-align:middle;margin:0 6px;border-top:3px solid lime;'></span>rzeczywisty ślad lotu (SITL)</label><label style='display:block;cursor:pointer;white-space:nowrap'><input type='checkbox' checked onchange="aklToggle('drops', this.checked)" style='vertical-align:middle;margin:0'><span style='display:inline-block;width:12px;height:12px;background:green;border-radius:50%;vertical-align:middle;margin:0 17px 0 13px;box-shadow:0 0 0 1px #333'></span>punkty zwolnienia: plan / rzeczywiste</label><label style='display:block;cursor:pointer;white-space:nowrap'><input type='checkbox' checked onchange="aklToggle('impacts', this.checked)" style='vertical-align:middle;margin:0'><span style='display:inline-block;width:34px;height:0;vertical-align:middle;margin:0 6px;border-top:2px solid magenta;'></span>przewidywane uderzenia</label><label style='display:block;cursor:pointer;white-space:nowrap'><input type='checkbox' checked onchange="aklToggle('landing', this.checked)" style='vertical-align:middle;margin:0'><span style='display:inline-block;width:12px;height:12px;background:purple;border-radius:50%;vertical-align:middle;margin:0 17px 0 13px;box-shadow:0 0 0 1px #333'></span>przyziemienie i zatrzymanie</label></div>
+    
+            <div class="folium-map" id="map_25085e243e9d22528c84798e690cdc2f" ></div>
+        
+</body>
+<script>
+    
+    function aklLayers() { return {'runway': feature_group_c0b6c91d9b74f8ace11f634b81960241, 'zone': feature_group_535487e713104eeed4e73f87bf16a0a3, 'targets': feature_group_b58d5ac9fb8706ad3989c2c4dc0196a6, 'drop_targets': feature_group_3c78ccc7911ba08895fd881a94be5511, 'fallback': feature_group_57c41c860b7712694e5fd1ed49150758, 'plan': feature_group_a86301bc63875c8f36911ea47adbc74a, 'track': feature_group_d6aa69bde5b19a0a5ce8e5774695f521, 'drops': feature_group_d4f74e8486f0c9a775e3229c36b83187, 'impacts': feature_group_480f889b925bbe56598e554fb38d93f8, 'landing': feature_group_81b8b796ca5d74cd76c1cd2943884660}; }
+function aklToggle(k, on) { var l = aklLayers()[k]; if (!l) return; if (on) { map_25085e243e9d22528c84798e690cdc2f.addLayer(l); } else { map_25085e243e9d22528c84798e690cdc2f.removeLayer(l); } }
+function aklAll(on) { var cb = document.querySelectorAll('#akl-legend input[type=checkbox]'); cb.forEach(function(c) { if (c.checked !== on) { c.checked = on; c.dispatchEvent(new Event('change')); } }); }
+    
+            var map_25085e243e9d22528c84798e690cdc2f = L.map(
+                "map_25085e243e9d22528c84798e690cdc2f",
+                {
+                    center: [52.2369356, 16.237850575],
+                    crs: L.CRS.EPSG3857,
+                    ...{
+  "zoom": 17,
+  "zoomControl": true,
+  "preferCanvas": false,
+}
+
+                }
+            );
+
+            
+
+        
+    
+            var tile_layer_f4936188995ba465df56b64fa6d9c3f3 = L.tileLayer(
+                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+                {
+  "minZoom": 0,
+  "maxZoom": 21,
+  "maxNativeZoom": 19,
+  "noWrap": false,
+  "attribution": "Esri World Imagery",
+  "subdomains": "abc",
+  "detectRetina": false,
+  "tms": false,
+  "opacity": 1,
+}
+
+            );
+        
+    
+            tile_layer_f4936188995ba465df56b64fa6d9c3f3.addTo(map_25085e243e9d22528c84798e690cdc2f);
+        
+    
+            var tile_layer_6b30592290b740f02d19021b037fe725 = L.tileLayer(
+                "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                {
+  "minZoom": 0,
+  "maxZoom": 21,
+  "maxNativeZoom": 19,
+  "noWrap": false,
+  "attribution": "\u0026copy; \u003ca href=\"https://www.openstreetmap.org/copyright\"\u003eOpenStreetMap\u003c/a\u003e contributors",
+  "subdomains": "abc",
+  "detectRetina": false,
+  "tms": false,
+  "opacity": 1,
+}
+
+            );
+        
+    
+            tile_layer_6b30592290b740f02d19021b037fe725.addTo(map_25085e243e9d22528c84798e690cdc2f);
+        
+    
+            var feature_group_c0b6c91d9b74f8ace11f634b81960241 = L.featureGroup(
+                {
+}
+            );
+        
+    
+            var polygon_0a2a3af2cb2f74635f14d48ce57e27bb = L.polygon(
+                [[52.23347150000001, 16.249267200000002], [52.23373060000001, 16.2493889], [52.2366889, 16.232675599999997], [52.2364298, 16.232553900000003], [52.23347150000001, 16.249267200000002]],
+                {"bubblingMouseEvents": true, "color": "white", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "white", "fillOpacity": 0.15, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 1.0, "smoothFactor": 1.0, "stroke": true, "weight": 3}
+            ).addTo(feature_group_c0b6c91d9b74f8ace11f634b81960241);
+        
+    
+            polygon_0a2a3af2cb2f74635f14d48ce57e27bb.bindTooltip(
+                `<div>
+                     Pas startowy i lądowisko
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_c0b6c91d9b74f8ace11f634b81960241.addTo(map_25085e243e9d22528c84798e690cdc2f);
+        
+    
+            var feature_group_535487e713104eeed4e73f87bf16a0a3 = L.featureGroup(
+                {
+}
+            );
+        
+    
+            var polygon_e9f5335eed8ce9883d13e6b41e53d103 = L.polygon(
+                [[52.2385992, 16.2327826], [52.237962, 16.2361719], [52.2389828, 16.2366769], [52.23962, 16.2332876]],
+                {"bubblingMouseEvents": true, "color": "yellow", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "yellow", "fillOpacity": 0.05, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 1.0, "smoothFactor": 1.0, "stroke": true, "weight": 3}
+            ).addTo(feature_group_535487e713104eeed4e73f87bf16a0a3);
+        
+    
+            polygon_e9f5335eed8ce9883d13e6b41e53d103.bindTooltip(
+                `<div>
+                     Strefa przeszukiwania
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_535487e713104eeed4e73f87bf16a0a3.addTo(map_25085e243e9d22528c84798e690cdc2f);
+        
+    
+            var feature_group_b58d5ac9fb8706ad3989c2c4dc0196a6 = L.featureGroup(
+                {
+}
+            );
+        
+    
+            var circle_marker_837b0c4c03b8e679e8fa0bc6557c475e = L.circleMarker(
+                [52.2384917, 16.2358389],
+                {"bubblingMouseEvents": true, "color": "white", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 7, "stroke": true, "weight": 2}
+            ).addTo(feature_group_b58d5ac9fb8706ad3989c2c4dc0196a6);
+        
+    
+            circle_marker_837b0c4c03b8e679e8fa0bc6557c475e.bindTooltip(
+                `<div>
+                     człowiek (manekin): współrzędne z mission_input.yaml (dane wejściowe; zrzut w tym locie na punkt zapasowy)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_b1ad40c026f45674c13182db7ede31f4 = L.circleMarker(
+                [52.238684, 16.2342993],
+                {"bubblingMouseEvents": true, "color": "white", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 7, "stroke": true, "weight": 2}
+            ).addTo(feature_group_b58d5ac9fb8706ad3989c2c4dc0196a6);
+        
+    
+            circle_marker_b1ad40c026f45674c13182db7ede31f4.bindTooltip(
+                `<div>
+                     namiot: współrzędne z mission_input.yaml (dane wejściowe; zrzut w tym locie na punkt zapasowy)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_b58d5ac9fb8706ad3989c2c4dc0196a6.addTo(map_25085e243e9d22528c84798e690cdc2f);
+        
+    
+            var feature_group_3c78ccc7911ba08895fd881a94be5511 = L.featureGroup(
+                {
+}
+            );
+        
+    
+            var marker_7a729ad04e7fd2cd9318eda9994a2154 = L.marker(
+                [52.238950300000006, 16.233882400000006],
+                {
+}
+            ).addTo(feature_group_3c78ccc7911ba08895fd881a94be5511);
+        
+    
+            var icon_5b30e56c835c485bb582ecbb14144153 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "screenshot",
+  "prefix": "glyphicon",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+            marker_7a729ad04e7fd2cd9318eda9994a2154.bindTooltip(
+                `<div>
+                     CEL ZRZUTU człowiek (manekin): punkt zapasowy (52.2389503, 16.2338824)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_7a729ad04e7fd2cd9318eda9994a2154.setIcon(icon_5b30e56c835c485bb582ecbb14144153);
+            
+    
+            var marker_3634571692bb70ddae9dbb77d5e3c242 = L.marker(
+                [52.23863169999999, 16.235577099999997],
+                {
+}
+            ).addTo(feature_group_3c78ccc7911ba08895fd881a94be5511);
+        
+    
+            var icon_50fb48394497beed8bf68a42cd9849e9 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "screenshot",
+  "prefix": "glyphicon",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+            marker_3634571692bb70ddae9dbb77d5e3c242.bindTooltip(
+                `<div>
+                     CEL ZRZUTU namiot: punkt zapasowy (52.2386317, 16.2355771)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_3634571692bb70ddae9dbb77d5e3c242.setIcon(icon_50fb48394497beed8bf68a42cd9849e9);
+            
+    
+            feature_group_3c78ccc7911ba08895fd881a94be5511.addTo(map_25085e243e9d22528c84798e690cdc2f);
+        
+    
+            var feature_group_57c41c860b7712694e5fd1ed49150758 = L.featureGroup(
+                {
+}
+            );
+        
+    
+            var circle_marker_c5cc220097117a94f759a66d57edf887 = L.circleMarker(
+                [52.2389503, 16.2338824],
+                {"bubblingMouseEvents": true, "color": "orange", "dashArray": null, "dashOffset": null, "fill": false, "fillColor": "orange", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 6, "stroke": true, "weight": 3}
+            ).addTo(feature_group_57c41c860b7712694e5fd1ed49150758);
+        
+    
+            circle_marker_c5cc220097117a94f759a66d57edf887.bindTooltip(
+                `<div>
+                     Punkt zapasowy (człowiek (manekin))
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_1625806694121ac084b9faf04cbceb7b = L.circleMarker(
+                [52.2386317, 16.2355771],
+                {"bubblingMouseEvents": true, "color": "orange", "dashArray": null, "dashOffset": null, "fill": false, "fillColor": "orange", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 6, "stroke": true, "weight": 3}
+            ).addTo(feature_group_57c41c860b7712694e5fd1ed49150758);
+        
+    
+            circle_marker_1625806694121ac084b9faf04cbceb7b.bindTooltip(
+                `<div>
+                     Punkt zapasowy (namiot)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_57c41c860b7712694e5fd1ed49150758.addTo(map_25085e243e9d22528c84798e690cdc2f);
+        
+    
+            var feature_group_a86301bc63875c8f36911ea47adbc74a = L.featureGroup(
+                {
+}
+            );
+        
+    
+            var poly_line_2d6a88ec1813900e62e0a632098b6d46 = L.polyline(
+                [[52.235080494725864, 16.24097168402899], [52.236200594824176, 16.234642414588922], [52.23629628130376, 16.2343759168334], [52.23645841997816, 16.234216015931285], [52.23664775153196, 16.234201430619034], [52.23681843182856, 16.234335694263407], [52.23692913242953, 16.234586297735408], [52.237587694224125, 16.237310733755987], [52.237697417260215, 16.237560015927443], [52.23786657782913, 16.23769478773141], [52.23805474672513, 16.237682837473834], [52.238216951276655, 16.237527019589177], [52.23831442391436, 16.23726457394928], [52.23920176108416, 16.232544829701695], [52.23932016153861, 16.2322510772366], [52.239708196417276, 16.231970656126233], [52.23982764906683, 16.231691733587933], [52.2398402166952, 16.23135226390737], [52.23974220706704, 16.231051979669985], [52.23956241429299, 16.230879100475846], [52.23935365899608, 16.230884414167484], [52.239177269867604, 16.231066357421657], [52.239085066376646, 16.231371477478906], [52.23912940715377, 16.231913055998145], [52.23911275603848, 16.232118324366432], [52.23822543388182, 16.236838078450692], [52.238131440594, 16.237094814079427], [52.23779288943669, 16.23745596073443], [52.23770973719216, 16.237790021805644], [52.2377531738256, 16.238143483801906], [52.2379088615437, 16.23839967403918], [52.23812540981783, 16.238474026096384], [52.238331338034385, 16.238341994515], [52.238458670308994, 16.23804715998777], [52.23846920829908, 16.237341150535244], [52.239356546481865, 16.232621402167204], [52.23942608586475, 16.23240908704728], [52.23968714468839, 16.232020704454005], [52.23973943782787, 16.231695999958202], [52.239681483748235, 16.23137385553305], [52.239529871606656, 16.23114648376226], [52.23932799958519, 16.231078967455456], [52.23913365187522, 16.231190630508703], [52.239002458229265, 16.23144950874999], [52.23895797030806, 16.23204175407062], [52.23807064916432, 16.23676150403435], [52.237853263324624, 16.23733264984747], [52.237854694275704, 16.23767660389868], [52.237967239810615, 16.23796764370939], [52.238157075741775, 16.2381183001677], [52.23836714867657, 16.238083293026538], [52.23853432242238, 16.237873141178508], [52.23862399263009, 16.237417727654027], [52.2395113318258, 16.232697975165486], [52.239541284982316, 16.232434416067047], [52.23954241299485, 16.231943781068665], [52.23943617283454, 16.231685288187055], [52.23926676874866, 16.23154168464415], [52.23907584052466, 16.23154826702686], [52.23891031809715, 16.231703415627745], [52.238810886240145, 16.231968994195807], [52.23792359671067, 16.236688577224786], [52.2379071612476, 16.236902655388906], [52.23799165332744, 16.23733036653536], [52.23815855001636, 16.2377919468527], [52.238327505716775, 16.237922085850762], [52.23851418116721, 16.237907367060497], [52.238674629929626, 16.23775125386454], [52.238771079350684, 16.237490497019248], [52.23965838942441, 16.232770900655062], [52.23972587333426, 16.23256270349804], [52.24013075480276, 16.23173791566341], [52.24020943523387, 16.231453328386674], [52.240194205459474, 16.23114220007501], [52.240088834040776, 16.23088151848162], [52.239919394717155, 16.230735787702525], [52.23972781422308, 16.230741066545406], [52.239561497466184, 16.230896047024988], [52.23946159761251, 16.231162379666838], [52.239068769479154, 16.23325219685356], [52.238749238912185, 16.234951903855535], [52.23866845235385, 16.235381614392818], [52.23857263015172, 16.235641366146847], [52.23841324332808, 16.2357976657334], [52.23822747329744, 16.235814053124656], [52.23805865563041, 16.235686707184243], [52.23794617089804, 16.23544533560782], [52.23791625850188, 16.23514624392459], [52.23832215103722, 16.227137248732173], [52.23829179676493, 16.226836569436653], [52.23817805404295, 16.22659464565336], [52.238007751807274, 16.22646854027245], [52.23782105955357, 16.226487996617173], [52.23766201223602, 16.226648423873396], [52.23756812381983, 16.22691198139203], [52.23719493309956, 16.22902190296825], [52.23648469437801, 16.233036717781427]],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": "6", "dashOffset": null, "fill": false, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 1.0, "smoothFactor": 1.0, "stroke": true, "weight": 2}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            poly_line_2d6a88ec1813900e62e0a632098b6d46.bindTooltip(
+                `<div>
+                     Plan misji v2
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_edeeb30d5b67df7ee580c977ac5a1051 = L.circleMarker(
+                [52.235080494725864, 16.24097168402899],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_edeeb30d5b67df7ee580c977ac5a1051.bindTooltip(
+                `<div>
+                     home: home = środek geometryczny pasa (wysokość MSL z NMT) (94.4 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_7065540623d16d90e0b90d521f22a950 = L.circleMarker(
+                [52.236200594824176, 16.234642414588922],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_7065540623d16d90e0b90d521f22a950.bindTooltip(
+                `<div>
+                     climb: punkt wznoszenia na przedłużeniu osi pasa, 450 m od środka pasa - bez skrętu na małej wysokości (45.6 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_ba082f791304436e3dde43ff9efd3965 = L.circleMarker(
+                [52.23629628130376, 16.2343759168334],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_ba082f791304436e3dde43ff9efd3965.bindTooltip(
+                `<div>
+                     transit: przelot do strefy: Dubins RSL (R=42.9 m) (45.5 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_dbd1f7645ceae3f89a1aa747f16500bc = L.circleMarker(
+                [52.23645841997816, 16.234216015931285],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_dbd1f7645ceae3f89a1aa747f16500bc.bindTooltip(
+                `<div>
+                     transit: przelot do strefy: Dubins RSL (R=42.9 m) (45.5 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_4eb562012431d5595d193fed00b06674 = L.circleMarker(
+                [52.23664775153196, 16.234201430619034],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_4eb562012431d5595d193fed00b06674.bindTooltip(
+                `<div>
+                     transit: przelot do strefy: Dubins RSL (R=42.9 m) (45.1 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_8047a531f7cd222c0ab5fb12f685dfef = L.circleMarker(
+                [52.23681843182856, 16.234335694263407],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_8047a531f7cd222c0ab5fb12f685dfef.bindTooltip(
+                `<div>
+                     transit: przelot do strefy: Dubins RSL (R=42.9 m) (45.3 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_074163877c0430702dc0bde8d9f4a5dd = L.circleMarker(
+                [52.23692913242953, 16.234586297735408],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_074163877c0430702dc0bde8d9f4a5dd.bindTooltip(
+                `<div>
+                     transit: przelot do strefy: Dubins RSL (R=42.9 m) (45.5 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_cc24a77540f74f5de676be2923d1581a = L.circleMarker(
+                [52.237587694224125, 16.237310733755987],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_cc24a77540f74f5de676be2923d1581a.bindTooltip(
+                `<div>
+                     transit: przelot do strefy: Dubins RSL (R=42.9 m) (47.8 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_8f5990440abe1e8b82a15d7c44d49ec5 = L.circleMarker(
+                [52.237697417260215, 16.237560015927443],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_8f5990440abe1e8b82a15d7c44d49ec5.bindTooltip(
+                `<div>
+                     transit: przelot do strefy: Dubins RSL (R=42.9 m) (47.8 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_6a0e46d2b8444e89edc4e1912a84a019 = L.circleMarker(
+                [52.23786657782913, 16.23769478773141],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_6a0e46d2b8444e89edc4e1912a84a019.bindTooltip(
+                `<div>
+                     transit: przelot do strefy: Dubins RSL (R=42.9 m) (47.8 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_c6babd97ef1a8ea1defdc0c3898de1ed = L.circleMarker(
+                [52.23805474672513, 16.237682837473834],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_c6babd97ef1a8ea1defdc0c3898de1ed.bindTooltip(
+                `<div>
+                     transit: przelot do strefy: Dubins RSL (R=42.9 m) (47.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_8dd9ee30e88f7f01512f0923e4412a64 = L.circleMarker(
+                [52.238216951276655, 16.237527019589177],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_8dd9ee30e88f7f01512f0923e4412a64.bindTooltip(
+                `<div>
+                     transit: przelot do strefy: Dubins RSL (R=42.9 m) (47.8 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_3b0f5aeac6f2c2b0ef5eae350b25c3ab = L.circleMarker(
+                [52.23831442391436, 16.23726457394928],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_3b0f5aeac6f2c2b0ef5eae350b25c3ab.bindTooltip(
+                `<div>
+                     search: spirala: pas 0 start (47.7 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_ce411e6712f86270b6a70abbbf01e5a4 = L.circleMarker(
+                [52.23920176108416, 16.232544829701695],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_ce411e6712f86270b6a70abbbf01e5a4.bindTooltip(
+                `<div>
+                     search: spirala: pas 0 koniec (44.6 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_f00e686068777a82fbfa952fc0f27bf9 = L.circleMarker(
+                [52.23932016153861, 16.2322510772366],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_f00e686068777a82fbfa952fc0f27bf9.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 1 (44.3 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_b3c1e1fd3c240eb751a5edac32331483 = L.circleMarker(
+                [52.239708196417276, 16.231970656126233],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_b3c1e1fd3c240eb751a5edac32331483.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 1 (43.8 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_7b559f253254151c47abfaf8e0355d7c = L.circleMarker(
+                [52.23982764906683, 16.231691733587933],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_7b559f253254151c47abfaf8e0355d7c.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 1 (43.4 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_5cc6b177833f55fd7867c5b2e0f1acce = L.circleMarker(
+                [52.2398402166952, 16.23135226390737],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_5cc6b177833f55fd7867c5b2e0f1acce.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 1 (43.2 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_f4e5fb64dac0ab9b48cce690040e8086 = L.circleMarker(
+                [52.23974220706704, 16.231051979669985],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_f4e5fb64dac0ab9b48cce690040e8086.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 1 (43.1 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_c9c3452dc34f4d216c1c326544cba0b3 = L.circleMarker(
+                [52.23956241429299, 16.230879100475846],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_c9c3452dc34f4d216c1c326544cba0b3.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 1 (43.4 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_23b33b3abe0b9c50b5987767a504f56c = L.circleMarker(
+                [52.23935365899608, 16.230884414167484],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_23b33b3abe0b9c50b5987767a504f56c.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 1 (43.8 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_364f12ab3be9f98795bd8f42efa0b4b4 = L.circleMarker(
+                [52.239177269867604, 16.231066357421657],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_364f12ab3be9f98795bd8f42efa0b4b4.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 1 (43.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_db3cc3c72343d3064fe9ecd4f4f2287a = L.circleMarker(
+                [52.239085066376646, 16.231371477478906],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_db3cc3c72343d3064fe9ecd4f4f2287a.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 1 (44.0 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_f140652fba06b3efd26acdd281821a20 = L.circleMarker(
+                [52.23912940715377, 16.231913055998145],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_f140652fba06b3efd26acdd281821a20.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 1 (44.4 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_c938656be0ee172d2c7de4be78486b91 = L.circleMarker(
+                [52.23911275603848, 16.232118324366432],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_c938656be0ee172d2c7de4be78486b91.bindTooltip(
+                `<div>
+                     search: spirala: pas 1 start (44.5 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_45227bdb5837eaa512c4392f796266f6 = L.circleMarker(
+                [52.23822543388182, 16.236838078450692],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_45227bdb5837eaa512c4392f796266f6.bindTooltip(
+                `<div>
+                     search: spirala: pas 1 koniec (47.4 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_2491e105368afcb464f4336bc9816085 = L.circleMarker(
+                [52.238131440594, 16.237094814079427],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_2491e105368afcb464f4336bc9816085.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 2 (47.5 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_e19fa3fd9bbfc88a37cde7cf56483f5b = L.circleMarker(
+                [52.23779288943669, 16.23745596073443],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_e19fa3fd9bbfc88a37cde7cf56483f5b.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 2 (47.6 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_f5614f1d49ab2d8270fcd6719704f182 = L.circleMarker(
+                [52.23770973719216, 16.237790021805644],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_f5614f1d49ab2d8270fcd6719704f182.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 2 (47.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_dcacbbefec71a596048e42e70e253efb = L.circleMarker(
+                [52.2377531738256, 16.238143483801906],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_dcacbbefec71a596048e42e70e253efb.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 2 (48.1 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_eee29459af5fbf62ad930a8a3cb01e42 = L.circleMarker(
+                [52.2379088615437, 16.23839967403918],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_eee29459af5fbf62ad930a8a3cb01e42.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 2 (48.4 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_7555388913a289e97e1e5ad4532e220f = L.circleMarker(
+                [52.23812540981783, 16.238474026096384],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_7555388913a289e97e1e5ad4532e220f.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 2 (48.6 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_d2d09c6d5a9433485378bbf2cf8f3955 = L.circleMarker(
+                [52.238331338034385, 16.238341994515],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_d2d09c6d5a9433485378bbf2cf8f3955.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 2 (48.6 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_f955dabda817e24ae1a8c6f90e0c80ea = L.circleMarker(
+                [52.238458670308994, 16.23804715998777],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_f955dabda817e24ae1a8c6f90e0c80ea.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 2 (48.4 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_cded83de8a2aff4705afb35f15ebaa37 = L.circleMarker(
+                [52.23846920829908, 16.237341150535244],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_cded83de8a2aff4705afb35f15ebaa37.bindTooltip(
+                `<div>
+                     search: spirala: pas 2 start (47.8 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_de4b82777a0ff52a9416eeb802a9c7f3 = L.circleMarker(
+                [52.239356546481865, 16.232621402167204],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_de4b82777a0ff52a9416eeb802a9c7f3.bindTooltip(
+                `<div>
+                     search: spirala: pas 2 koniec (44.4 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_9e3821757cb6ea602b5cfa4ecd7944ad = L.circleMarker(
+                [52.23942608586475, 16.23240908704728],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_9e3821757cb6ea602b5cfa4ecd7944ad.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 3 (44.2 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_58a7bacb9c535b5bc52a90d68dda57bd = L.circleMarker(
+                [52.23968714468839, 16.232020704454005],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_58a7bacb9c535b5bc52a90d68dda57bd.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 3 (43.8 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_729cd5eaa917b5435e7499ab9148f701 = L.circleMarker(
+                [52.23973943782787, 16.231695999958202],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_729cd5eaa917b5435e7499ab9148f701.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 3 (43.5 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_fada50d96dae22801c132f9bd8fc655c = L.circleMarker(
+                [52.239681483748235, 16.23137385553305],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_fada50d96dae22801c132f9bd8fc655c.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 3 (43.4 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_a8f1e83103f8358a202441b322021e37 = L.circleMarker(
+                [52.239529871606656, 16.23114648376226],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_a8f1e83103f8358a202441b322021e37.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 3 (43.5 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_91a80e84cccb6ead9aacd088ba224c16 = L.circleMarker(
+                [52.23932799958519, 16.231078967455456],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_91a80e84cccb6ead9aacd088ba224c16.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 3 (43.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_d17cc7cf12c78b07347209bd39c85399 = L.circleMarker(
+                [52.23913365187522, 16.231190630508703],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_d17cc7cf12c78b07347209bd39c85399.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 3 (43.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_f401032c3145d8b4414f6de19fef73a6 = L.circleMarker(
+                [52.239002458229265, 16.23144950874999],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_f401032c3145d8b4414f6de19fef73a6.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 3 (44.2 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_f27be8853301b3570e99f6792b28aab6 = L.circleMarker(
+                [52.23895797030806, 16.23204175407062],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_f27be8853301b3570e99f6792b28aab6.bindTooltip(
+                `<div>
+                     search: spirala: pas 3 start (44.5 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_d28bfe52b6ddccc6cd4c3ff511d4c537 = L.circleMarker(
+                [52.23807064916432, 16.23676150403435],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_d28bfe52b6ddccc6cd4c3ff511d4c537.bindTooltip(
+                `<div>
+                     search: spirala: pas 3 koniec (47.2 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_345aa4718691eb114215577d9cebc550 = L.circleMarker(
+                [52.237853263324624, 16.23733264984747],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_345aa4718691eb114215577d9cebc550.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 4 (47.6 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_8511101e3aac5ce64f75d1ca6e923c76 = L.circleMarker(
+                [52.237854694275704, 16.23767660389868],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_8511101e3aac5ce64f75d1ca6e923c76.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 4 (47.8 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_7b7513d7b434382482d4afa31278da62 = L.circleMarker(
+                [52.237967239810615, 16.23796764370939],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_7b7513d7b434382482d4afa31278da62.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 4 (48.1 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_5c2d83d06b8cf688210967b82e0f409b = L.circleMarker(
+                [52.238157075741775, 16.2381183001677],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_5c2d83d06b8cf688210967b82e0f409b.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 4 (48.3 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_ddf7a9527037847188a065b0fdd2d394 = L.circleMarker(
+                [52.23836714867657, 16.238083293026538],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_ddf7a9527037847188a065b0fdd2d394.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 4 (48.4 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_63c120a5e41559c7c6c68744e0a439c0 = L.circleMarker(
+                [52.23853432242238, 16.237873141178508],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_63c120a5e41559c7c6c68744e0a439c0.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 4 (48.3 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_d891b4ea95a7e284f0e0a7998c9e0fa1 = L.circleMarker(
+                [52.23862399263009, 16.237417727654027],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_d891b4ea95a7e284f0e0a7998c9e0fa1.bindTooltip(
+                `<div>
+                     search: spirala: pas 4 start (48.0 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_fa6e42bcb805ec32acd17c3d9de8655c = L.circleMarker(
+                [52.2395113318258, 16.232697975165486],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_fa6e42bcb805ec32acd17c3d9de8655c.bindTooltip(
+                `<div>
+                     search: spirala: pas 4 koniec (44.2 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_67e688d0fa086b5486040f8180556d12 = L.circleMarker(
+                [52.239541284982316, 16.232434416067047],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_67e688d0fa086b5486040f8180556d12.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 5 (44.0 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_e43ea947fe6806e1214bb5de48565345 = L.circleMarker(
+                [52.23954241299485, 16.231943781068665],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_e43ea947fe6806e1214bb5de48565345.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 5 (44.0 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_b106803556f65ec8aaf9a5406baba044 = L.circleMarker(
+                [52.23943617283454, 16.231685288187055],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_b106803556f65ec8aaf9a5406baba044.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 5 (44.0 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_5ada72963c99ced0e7e011b862b2a0c1 = L.circleMarker(
+                [52.23926676874866, 16.23154168464415],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_5ada72963c99ced0e7e011b862b2a0c1.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 5 (44.0 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_f8f9b99e808e799af3937456f1f34699 = L.circleMarker(
+                [52.23907584052466, 16.23154826702686],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_f8f9b99e808e799af3937456f1f34699.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 5 (44.1 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_4b423f865ed803fd9ab88fcc99aeee5e = L.circleMarker(
+                [52.23891031809715, 16.231703415627745],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_4b423f865ed803fd9ab88fcc99aeee5e.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 5 (44.5 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_2d4c9c2d6734e0078637d996af75a847 = L.circleMarker(
+                [52.238810886240145, 16.231968994195807],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_2d4c9c2d6734e0078637d996af75a847.bindTooltip(
+                `<div>
+                     search: spirala: pas 5 start (44.7 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_abd2d1d7d19260aa92c3cbaad1b5e3c1 = L.circleMarker(
+                [52.23792359671067, 16.236688577224786],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_abd2d1d7d19260aa92c3cbaad1b5e3c1.bindTooltip(
+                `<div>
+                     search: spirala: pas 5 koniec (47.1 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_8bf3181e950d24ec0c32c6204d0df334 = L.circleMarker(
+                [52.2379071612476, 16.236902655388906],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_8bf3181e950d24ec0c32c6204d0df334.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 6 (47.3 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_a6a7473e3135a00da864b180333af9b4 = L.circleMarker(
+                [52.23799165332744, 16.23733036653536],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_a6a7473e3135a00da864b180333af9b4.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 6 (47.6 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_db8a69e42d060138b9b5245eeae14248 = L.circleMarker(
+                [52.23815855001636, 16.2377919468527],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_db8a69e42d060138b9b5245eeae14248.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 6 (48.0 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_4897ecf7a3f133e996643751f5e9f530 = L.circleMarker(
+                [52.238327505716775, 16.237922085850762],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_4897ecf7a3f133e996643751f5e9f530.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 6 (48.2 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_d4b39a590c9df1f7ff3355eaabb1fbf2 = L.circleMarker(
+                [52.23851418116721, 16.237907367060497],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_d4b39a590c9df1f7ff3355eaabb1fbf2.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 6 (48.3 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_ca1313fdf6de31a434292bb04a12fe3f = L.circleMarker(
+                [52.238674629929626, 16.23775125386454],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_ca1313fdf6de31a434292bb04a12fe3f.bindTooltip(
+                `<div>
+                     search: spirala: zakręt -> pas 6 (48.3 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_d29ac839d5501a096e4fd76f9d27259a = L.circleMarker(
+                [52.238771079350684, 16.237490497019248],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_d29ac839d5501a096e4fd76f9d27259a.bindTooltip(
+                `<div>
+                     search: spirala: pas 6 start (48.1 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_4fc305b063888ce25205826edfeb8b0b = L.circleMarker(
+                [52.23965838942441, 16.232770900655062],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_4fc305b063888ce25205826edfeb8b0b.bindTooltip(
+                `<div>
+                     search: spirala: pas 6 koniec (44.1 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_8abffa39445badeb797f9647e2e28e05 = L.circleMarker(
+                [52.23972587333426, 16.23256270349804],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_8abffa39445badeb797f9647e2e28e05.bindTooltip(
+                `<div>
+                     drop_approach: dojście do prostej zrzutowej: Dubins RSL (R=42.9 m) (45.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_837ddbdad73d89f723af1a079f8bfd91 = L.circleMarker(
+                [52.24013075480276, 16.23173791566341],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_837ddbdad73d89f723af1a079f8bfd91.bindTooltip(
+                `<div>
+                     drop_approach: dojście do prostej zrzutowej: Dubins RSL (R=42.9 m) (45.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_50aa0e6f024ce259058d1a78da621be0 = L.circleMarker(
+                [52.24020943523387, 16.231453328386674],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_50aa0e6f024ce259058d1a78da621be0.bindTooltip(
+                `<div>
+                     drop_approach: dojście do prostej zrzutowej: Dubins RSL (R=42.9 m) (45.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_f5d10c82abbd9847c02676d900c018e2 = L.circleMarker(
+                [52.240194205459474, 16.23114220007501],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_f5d10c82abbd9847c02676d900c018e2.bindTooltip(
+                `<div>
+                     drop_approach: dojście do prostej zrzutowej: Dubins RSL (R=42.9 m) (45.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_37721793b55a9c94b3ccc9f49272f6a1 = L.circleMarker(
+                [52.240088834040776, 16.23088151848162],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_37721793b55a9c94b3ccc9f49272f6a1.bindTooltip(
+                `<div>
+                     drop_approach: dojście do prostej zrzutowej: Dubins RSL (R=42.9 m) (45.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_0bb4f073202903828a23f3f7c949b708 = L.circleMarker(
+                [52.239919394717155, 16.230735787702525],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_0bb4f073202903828a23f3f7c949b708.bindTooltip(
+                `<div>
+                     drop_approach: dojście do prostej zrzutowej: Dubins RSL (R=42.9 m) (45.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_e186e59c02b4e1ce3223f14b6ea44109 = L.circleMarker(
+                [52.23972781422308, 16.230741066545406],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_e186e59c02b4e1ce3223f14b6ea44109.bindTooltip(
+                `<div>
+                     drop_approach: dojście do prostej zrzutowej: Dubins RSL (R=42.9 m) (45.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_b05657ee6ff672271299d7a93d430996 = L.circleMarker(
+                [52.239561497466184, 16.230896047024988],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_b05657ee6ff672271299d7a93d430996.bindTooltip(
+                `<div>
+                     drop_approach: dojście do prostej zrzutowej: Dubins RSL (R=42.9 m) (45.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_688df5a53feb25675c7ed7172ccbfefc = L.circleMarker(
+                [52.23946159761251, 16.231162379666838],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_688df5a53feb25675c7ed7172ccbfefc.bindTooltip(
+                `<div>
+                     drop_approach: E: wejście na prostą zrzutową, kurs 107.0 deg, 150 m przed D1 (45.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_8b179b3333c0a9dab79d915394452f90 = L.circleMarker(
+                [52.239068769479154, 16.23325219685356],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_8b179b3333c0a9dab79d915394452f90.bindTooltip(
+                `<div>
+                     drop_pass: D1: punkt zwolnienia ładunku 1 na człowiek (manekin) (punkt zapasowy) (45.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_81f7d3cd33b7ca064f7287fc09b54b8b = L.circleMarker(
+                [52.238749238912185, 16.234951903855535],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_81f7d3cd33b7ca064f7287fc09b54b8b.bindTooltip(
+                `<div>
+                     drop_pass: D2: punkt zwolnienia ładunku 2 na namiot (punkt zapasowy) (45.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_b86fa4ed12b5eecfaaa16292b36941cf = L.circleMarker(
+                [52.23866845235385, 16.235381614392818],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_b86fa4ed12b5eecfaaa16292b36941cf.bindTooltip(
+                `<div>
+                     drop_pass: X: koniec prostej zrzutowej (30 m za D2) (45.9 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_f44a07b6dc53ca5edb75c539c6f76777 = L.circleMarker(
+                [52.23857263015172, 16.235641366146847],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_f44a07b6dc53ca5edb75c539c6f76777.bindTooltip(
+                `<div>
+                     return: dolot do osi pasa: Dubins RSL (46.4 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_631cb5dc50cf90db55c51cf6ba4af5d7 = L.circleMarker(
+                [52.23841324332808, 16.2357976657334],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_631cb5dc50cf90db55c51cf6ba4af5d7.bindTooltip(
+                `<div>
+                     return: dolot do osi pasa: Dubins RSL (46.5 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_7fd88e0eb2ef3060cf34eb8c12774d18 = L.circleMarker(
+                [52.23822747329744, 16.235814053124656],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_7fd88e0eb2ef3060cf34eb8c12774d18.bindTooltip(
+                `<div>
+                     return: dolot do osi pasa: Dubins RSL (46.4 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_ac7150b7ca5d2900c07a1819d408d7be = L.circleMarker(
+                [52.23805865563041, 16.235686707184243],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_ac7150b7ca5d2900c07a1819d408d7be.bindTooltip(
+                `<div>
+                     return: dolot do osi pasa: Dubins RSL (46.5 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_724b078d394152b761d946344d75f410 = L.circleMarker(
+                [52.23794617089804, 16.23544533560782],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_724b078d394152b761d946344d75f410.bindTooltip(
+                `<div>
+                     return: dolot do osi pasa: Dubins RSL (46.5 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_c7f2c429c320ec2b0a97a031a403ff33 = L.circleMarker(
+                [52.23791625850188, 16.23514624392459],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_c7f2c429c320ec2b0a97a031a403ff33.bindTooltip(
+                `<div>
+                     return: dolot do osi pasa: Dubins RSL (46.2 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_4048736d9db608070bd97082b4a78c87 = L.circleMarker(
+                [52.23832215103722, 16.227137248732173],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_4048736d9db608070bd97082b4a78c87.bindTooltip(
+                `<div>
+                     return: dolot do osi pasa: Dubins RSL (43.0 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_c763c538ea04d9d3a83837204b221712 = L.circleMarker(
+                [52.23829179676493, 16.226836569436653],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_c763c538ea04d9d3a83837204b221712.bindTooltip(
+                `<div>
+                     return: dolot do osi pasa: Dubins RSL (43.0 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_c63ee26346696ebfa6b63312d2893af6 = L.circleMarker(
+                [52.23817805404295, 16.22659464565336],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_c63ee26346696ebfa6b63312d2893af6.bindTooltip(
+                `<div>
+                     return: dolot do osi pasa: Dubins RSL (43.1 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_d09a8033ea200928232ea45e0d55106b = L.circleMarker(
+                [52.238007751807274, 16.22646854027245],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_d09a8033ea200928232ea45e0d55106b.bindTooltip(
+                `<div>
+                     return: dolot do osi pasa: Dubins RSL (43.2 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_036015a1b2fa375e879a8a78f4ce4244 = L.circleMarker(
+                [52.23782105955357, 16.226487996617173],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_036015a1b2fa375e879a8a78f4ce4244.bindTooltip(
+                `<div>
+                     return: dolot do osi pasa: Dubins RSL (43.4 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_0eead270afa985fe5f5ff8b158db541a = L.circleMarker(
+                [52.23766201223602, 16.226648423873396],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_0eead270afa985fe5f5ff8b158db541a.bindTooltip(
+                `<div>
+                     return: dolot do osi pasa: Dubins RSL (43.6 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_cab058a5dcae47a8acbbe417d88b58b1 = L.circleMarker(
+                [52.23756812381983, 16.22691198139203],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_cab058a5dcae47a8acbbe417d88b58b1.bindTooltip(
+                `<div>
+                     landing: A1: wyrównanie na osi pasa, 150 m przed ścieżką schodzenia (24.8 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_4b67e898ffb3f61ea7ed5a1b621b246f = L.circleMarker(
+                [52.23719493309956, 16.22902190296825],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_4b67e898ffb3f61ea7ed5a1b621b246f.bindTooltip(
+                `<div>
+                     landing: A2: początek ścieżki schodzenia 6.0 deg (285 m do przyziemienia) (24.8 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_f64be82714e90c577dc0f7ae6352d69d = L.circleMarker(
+                [52.23648469437801, 16.233036717781427],
+                {"bubblingMouseEvents": true, "color": "deepskyblue", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "deepskyblue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 2, "stroke": true, "weight": 3}
+            ).addTo(feature_group_a86301bc63875c8f36911ea47adbc74a);
+        
+    
+            circle_marker_f64be82714e90c577dc0f7ae6352d69d.bindTooltip(
+                `<div>
+                     landing: przyziemienie na osi pasa 30 m za progiem, kurs 106.1 deg, zapas po dobiegu 1118.3 m (-5.2 m wzgl.)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_a86301bc63875c8f36911ea47adbc74a.addTo(map_25085e243e9d22528c84798e690cdc2f);
+        
+    
+            var feature_group_d6aa69bde5b19a0a5ce8e5774695f521 = L.featureGroup(
+                {
+}
+            );
+        
+    
+            var poly_line_6960ed0a4e00df643e51f19b7e9c0b25 = L.polyline(
+                [[52.2350804, 16.2409718], [52.2350804, 16.2409719], [52.2350804, 16.2409719], [52.2350805, 16.2409716], [52.2350826, 16.2409597], [52.2350895, 16.2409205], [52.2351034, 16.2408412], [52.2351184, 16.2407561], [52.2351352, 16.2406607], [52.2351535, 16.2405576], [52.2351769, 16.2404251], [52.2351971, 16.2403106], [52.2352176, 16.2401942], [52.2352371, 16.2400817], [52.2352637, 16.2399291], [52.2352862, 16.2397999], [52.2353089, 16.2396691], [52.2353313, 16.2395397], [52.2353581, 16.2393854], [52.2353802, 16.2392583], [52.2354016, 16.2391345], [52.2354225, 16.2390147], [52.2354461, 16.2388793], [52.2354648, 16.2387726], [52.2354829, 16.2386697], [52.235501, 16.2385668], [52.2355228, 16.2384428], [52.2355412, 16.2383387], [52.2355592, 16.2382361], [52.2355771, 16.2381341], [52.2355987, 16.2380107], [52.2356166, 16.2379083], [52.2356342, 16.2378074], [52.2356518, 16.2377066], [52.2356732, 16.2375848], [52.235691, 16.2374835], [52.2357087, 16.2373834], [52.2357264, 16.2372833], [52.2357478, 16.2371621], [52.2357656, 16.2370614], [52.2357834, 16.236962], [52.2358012, 16.2368627], [52.2358227, 16.2367424], [52.2358405, 16.2366426], [52.2358581, 16.2365439], [52.2358756, 16.2364449], [52.235897, 16.2363248], [52.2359148, 16.2362249], [52.2359325, 16.2361261], [52.2359502, 16.2360273], [52.2359716, 16.2359077], [52.2359894, 16.2358083], [52.2360071, 16.2357099], [52.2360248, 16.2356113], [52.2360463, 16.2354918], [52.236064, 16.2353928], [52.2360817, 16.2352944], [52.2360994, 16.2351955], [52.2361209, 16.2350759], [52.2361388, 16.2349766], [52.2361566, 16.2348783], [52.2361745, 16.2347796], [52.2361964, 16.2346601], [52.2362148, 16.2345615], [52.2362358, 16.2344648], [52.236262, 16.2343703], [52.2362981, 16.2342586], [52.2363354, 16.2341719], [52.2363808, 16.2340963], [52.2364321, 16.2340295], [52.2365007, 16.2339632], [52.2365615, 16.2339228], [52.2366248, 16.2338965], [52.2366898, 16.2338844], [52.2367559, 16.2338873], [52.2368208, 16.2339054], [52.2368826, 16.2339375], [52.2369413, 16.2339834], [52.2370062, 16.2340565], [52.2370537, 16.2341303], [52.2370936, 16.2342135], [52.2371261, 16.2343051], [52.2371543, 16.234425], [52.2371673, 16.2345292], [52.2371696, 16.2346336], [52.2371664, 16.2347372], [52.2371602, 16.2348615], [52.2371548, 16.2349639], [52.2371513, 16.2350654], [52.2371505, 16.235168], [52.237154, 16.2352923], [52.2371606, 16.2353948], [52.2371705, 16.2354963], [52.2371837, 16.2355973], [52.2371996, 16.2356984], [52.2372179, 16.2357983], [52.2372377, 16.2358959], [52.237259, 16.2359929], [52.2372863, 16.2361097], [52.2373097, 16.236206], [52.2373334, 16.2363011], [52.2373575, 16.2363961], [52.2373869, 16.2365109], [52.2374112, 16.2366061], [52.2374354, 16.2367008], [52.2374596, 16.2367957], [52.2374889, 16.2369109], [52.2375129, 16.2370064], [52.2375366, 16.2371011], [52.2375604, 16.2371966], [52.237589, 16.2373122], [52.2376125, 16.2374079], [52.2376388, 16.2375011], [52.2376706, 16.2375909], [52.2377137, 16.2376949], [52.2377572, 16.2377726], [52.2378078, 16.2378372], [52.2378633, 16.2378917], [52.2379232, 16.2379344], [52.2379858, 16.2379624], [52.2380495, 16.2379757], [52.2381138, 16.2379745], [52.2381906, 16.237953], [52.2382518, 16.2379196], [52.2383089, 16.2378723], [52.2383615, 16.237812], [52.2384177, 16.2377236], [52.2384566, 16.2376392], [52.2384874, 16.2375475], [52.23851, 16.237449], [52.2385262, 16.2373246], [52.2385329, 16.2372205], [52.2385327, 16.2371154], [52.2385269, 16.2370105], [52.2385184, 16.2368852], [52.2385124, 16.2367815], [52.2385086, 16.2366794], [52.238507, 16.2365765], [52.2385093, 16.2364519], [52.2385142, 16.2363495], [52.2385218, 16.2362481], [52.238532, 16.236147], [52.2385444, 16.2360457], [52.2385583, 16.235945], [52.2385737, 16.2358465], [52.2385902, 16.2357482], [52.2386114, 16.2356296], [52.2386298, 16.2355318], [52.2386485, 16.235435], [52.2386675, 16.235338], [52.2386908, 16.2352205], [52.2387103, 16.2351229], [52.2387296, 16.2350257], [52.2387489, 16.2349281], [52.2387723, 16.2348097], [52.2387916, 16.2347114], [52.2388106, 16.234614], [52.2388296, 16.2345159], [52.2388524, 16.2343969], [52.2388712, 16.2342983], [52.2388898, 16.2342003], [52.2389084, 16.2341019], [52.2389272, 16.2340025], [52.2389497, 16.2338833], [52.2389682, 16.2337851], [52.2389867, 16.2336862], [52.2390054, 16.2335866], [52.2390241, 16.2334875], [52.2390426, 16.233389], [52.2390612, 16.2332902], [52.2390837, 16.2331704], [52.2391023, 16.2330712], [52.2391208, 16.2329726], [52.2391393, 16.2328736], [52.2391619, 16.2327536], [52.2391806, 16.2326541], [52.2391992, 16.2325556], [52.2392177, 16.2324567], [52.239245, 16.2323396], [52.2392745, 16.2322473], [52.2393072, 16.2321589], [52.2393444, 16.2320744], [52.2394011, 16.2319867], [52.2394544, 16.231926], [52.2395117, 16.2318772], [52.2395731, 16.2318427], [52.2396358, 16.2318169], [52.2396982, 16.2317959], [52.2397597, 16.2317778], [52.2398199, 16.2317508], [52.2398891, 16.2316964], [52.239942, 16.2316375], [52.2399895, 16.2315676], [52.2400302, 16.2314862], [52.2400696, 16.2313766], [52.2400933, 16.2312787], [52.2401077, 16.2311773], [52.2401132, 16.2310731], [52.2401079, 16.2309469], [52.2400931, 16.2308453], [52.24007, 16.230749], [52.2400383, 16.2306588], [52.2399895, 16.2305613], [52.2399417, 16.2304918], [52.2398888, 16.2304348], [52.239831, 16.2303905], [52.2397566, 16.230356], [52.2396932, 16.2303438], [52.2396299, 16.2303464], [52.2395672, 16.2303639], [52.2395061, 16.2303965], [52.2394487, 16.2304429], [52.2393959, 16.2304994], [52.2393453, 16.2305595], [52.2392841, 16.2306306], [52.2392353, 16.2306932], [52.2391918, 16.2307654], [52.239151, 16.2308421], [52.239103, 16.2309375], [52.2390633, 16.2310164], [52.2390271, 16.2310988], [52.2389996, 16.231192], [52.2389752, 16.231311], [52.2389583, 16.2314114], [52.2389486, 16.2315133], [52.2389491, 16.2316175], [52.2389607, 16.2317428], [52.2389794, 16.2318432], [52.2390026, 16.2319391], [52.2390276, 16.2320333], [52.2390565, 16.2321474], [52.2390731, 16.2322462], [52.2390794, 16.2323474], [52.2390763, 16.2324491], [52.2390686, 16.2325512], [52.239056, 16.2326515], [52.239039, 16.2327485], [52.2390197, 16.2328447], [52.2389937, 16.2329602], [52.2389711, 16.2330553], [52.2389482, 16.2331502], [52.238925, 16.2332456], [52.2388972, 16.2333615], [52.2388745, 16.2334582], [52.2388525, 16.2335543], [52.2388309, 16.2336514], [52.2388054, 16.2337696], [52.2387849, 16.2338675], [52.2387649, 16.2339652], [52.2387452, 16.2340633], [52.2387218, 16.2341823], [52.2387027, 16.2342812], [52.2386839, 16.2343792], [52.2386652, 16.2344779], [52.2386464, 16.2345775], [52.2386279, 16.2346766], [52.2386096, 16.2347749], [52.2385913, 16.2348735], [52.2385692, 16.234993], [52.2385509, 16.235092], [52.2385326, 16.2351905], [52.2385142, 16.2352893], [52.238492, 16.235409], [52.2384736, 16.2355082], [52.2384552, 16.2356066], [52.2384366, 16.2357055], [52.2384141, 16.235825], [52.2383955, 16.2359238], [52.2383771, 16.236022], [52.2383586, 16.2361206], [52.2383362, 16.2362402], [52.2383175, 16.2363395], [52.2382991, 16.2364378], [52.2382805, 16.2365367], [52.238258, 16.2366563], [52.2382394, 16.2367551], [52.238221, 16.2368533], [52.2382024, 16.2369518], [52.2381795, 16.2370491], [52.2381515, 16.2371431], [52.2381202, 16.2372332], [52.2380811, 16.2373162], [52.2380233, 16.2374021], [52.2379701, 16.2374632], [52.2379143, 16.2375145], [52.237857, 16.2375592], [52.2377868, 16.2376086], [52.2377292, 16.2376499], [52.2376758, 16.2377043], [52.2376272, 16.2377721], [52.2375762, 16.2378679], [52.2375421, 16.2379577], [52.2375166, 16.2380534], [52.2374992, 16.2381546], [52.2374902, 16.2382809], [52.2374929, 16.2383857], [52.2375046, 16.2384879], [52.2375253, 16.2385866], [52.2375612, 16.2386986], [52.2375998, 16.2387826], [52.237645, 16.2388559], [52.2376963, 16.2389184], [52.2377532, 16.2389681], [52.2378136, 16.2390037], [52.2378757, 16.2390248], [52.2379392, 16.2390309], [52.2380157, 16.2390182], [52.2380773, 16.2389917], [52.2381358, 16.2389539], [52.2381915, 16.2389054], [52.2382516, 16.2388274], [52.238295, 16.2387518], [52.2383347, 16.2386732], [52.2383735, 16.2385938], [52.2384213, 16.2384999], [52.2384615, 16.2384235], [52.2384952, 16.2383388], [52.2385226, 16.2382467], [52.238552, 16.238132], [52.2385745, 16.2380358], [52.2385937, 16.2379391], [52.2386037, 16.2378365], [52.2386034, 16.237731], [52.2385965, 16.2376266], [52.2385853, 16.2375246], [52.2385714, 16.2374242], [52.2385536, 16.237304], [52.2385394, 16.2372046], [52.2385298, 16.237104], [52.2385279, 16.2369993], [52.2385362, 16.2368719], [52.238548, 16.2367678], [52.2385636, 16.2366667], [52.2385821, 16.2365676], [52.2386065, 16.2364499], [52.2386278, 16.2363538], [52.2386495, 16.2362592], [52.2386714, 16.2361641], [52.238698, 16.236049], [52.2387199, 16.2359532], [52.2387412, 16.235858], [52.2387623, 16.235762], [52.2387872, 16.2356452], [52.2388074, 16.2355484], [52.2388271, 16.2354519], [52.2388466, 16.2353545], [52.2388659, 16.2352561], [52.238885, 16.2351574], [52.2389037, 16.2350596], [52.2389224, 16.2349614], [52.2389448, 16.2348422], [52.2389634, 16.234743], [52.2389818, 16.2346446], [52.2390001, 16.2345459], [52.2390223, 16.2344263], [52.2390406, 16.2343272], [52.2390589, 16.2342287], [52.2390772, 16.2341298], [52.2390994, 16.2340102], [52.2391178, 16.2339111], [52.239136, 16.2338129], [52.2391544, 16.2337141], [52.2391769, 16.2335945], [52.2391955, 16.2334954], [52.2392139, 16.2333971], [52.2392324, 16.2332984], [52.2392549, 16.2331788], [52.2392735, 16.2330796], [52.2392919, 16.2329813], [52.2393105, 16.2328824], [52.2393291, 16.2327827], [52.2393478, 16.2326834], [52.2393663, 16.232585], [52.2393854, 16.2324866], [52.2394138, 16.2323702], [52.2394413, 16.2322764], [52.239475, 16.2321881], [52.2395179, 16.2321088], [52.2395758, 16.2320227], [52.2396262, 16.2319568], [52.2396776, 16.2318964], [52.2397293, 16.231837], [52.2397852, 16.2317507], [52.2398231, 16.2316661], [52.2398546, 16.2315749], [52.2398779, 16.2314763], [52.2398937, 16.2313511], [52.2398975, 16.2312454], [52.2398919, 16.2311413], [52.2398769, 16.2310393], [52.2398475, 16.2309221], [52.2398142, 16.2308328], [52.2397736, 16.2307528], [52.2397262, 16.2306827], [52.2396725, 16.2306243], [52.2396142, 16.2305797], [52.2395535, 16.2305494], [52.2394907, 16.2305337], [52.2394137, 16.2305348], [52.2393506, 16.2305522], [52.2392903, 16.2305838], [52.2392333, 16.230629], [52.2391704, 16.2307014], [52.2391248, 16.230774], [52.2390844, 16.2308524], [52.2390456, 16.2309321], [52.2389988, 16.2310278], [52.2389658, 16.2311137], [52.2389391, 16.2312051], [52.238915, 16.231299], [52.2388873, 16.2314137], [52.2388659, 16.2315091], [52.2388534, 16.2316091], [52.2388504, 16.2317124], [52.2388529, 16.2318165], [52.2388586, 16.2319202], [52.2388662, 16.2320218], [52.2388741, 16.2321232], [52.2388805, 16.2322463], [52.2388786, 16.2323474], [52.2388737, 16.2324475], [52.2388651, 16.2325478], [52.2388498, 16.2326677], [52.238835, 16.2327669], [52.2388182, 16.2328651], [52.2387999, 16.232963], [52.2387765, 16.2330818], [52.2387562, 16.23318], [52.2387359, 16.2332773], [52.2387153, 16.2333752], [52.2386903, 16.2334938], [52.2386697, 16.233592], [52.2386495, 16.2336899], [52.2386294, 16.2337883], [52.2386053, 16.2339079], [52.2385856, 16.234007], [52.2385664, 16.2341053], [52.2385473, 16.2342041], [52.2385281, 16.2343038], [52.2385092, 16.2344029], [52.2384905, 16.2345012], [52.2384719, 16.2345996], [52.2384495, 16.2347189], [52.2384309, 16.2348179], [52.2384125, 16.2349164], [52.238394, 16.2350154], [52.2383716, 16.2351352], [52.2383531, 16.2352344], [52.2383348, 16.2353327], [52.2383164, 16.2354315], [52.2382941, 16.2355511], [52.2382756, 16.23565], [52.2382573, 16.2357484], [52.2382389, 16.2358471], [52.2382166, 16.2359668], [52.238198, 16.236066], [52.2381796, 16.2361645], [52.2381611, 16.2362636], [52.2381386, 16.2363835], [52.23812, 16.2364825], [52.2381014, 16.2365809], [52.2380829, 16.2366797], [52.2380641, 16.2367794], [52.2380452, 16.2368789], [52.2380222, 16.2369748], [52.2379938, 16.2370676], [52.2379552, 16.2371764], [52.2379204, 16.2372639], [52.2378846, 16.2373487], [52.237848, 16.2374326], [52.2378112, 16.2375426], [52.2377906, 16.2376425], [52.2377777, 16.2377456], [52.2377733, 16.2378513], [52.2377805, 16.2379786], [52.2377959, 16.2380815], [52.2378199, 16.2381788], [52.2378524, 16.2382699], [52.2379018, 16.2383685], [52.2379498, 16.2384385], [52.238003, 16.2384962], [52.2380609, 16.2385411], [52.2381226, 16.2385721], [52.2381864, 16.2385883], [52.2382501, 16.2385895], [52.2383134, 16.2385758], [52.2383875, 16.2385394], [52.2384452, 16.2384938], [52.2384979, 16.2384363], [52.2385451, 16.2383669], [52.2385932, 16.2382689], [52.2386256, 16.2381794], [52.2386536, 16.2380882], [52.2386807, 16.2379967], [52.2387065, 16.2378813], [52.2387167, 16.2377794], [52.2387213, 16.2376775], [52.2387232, 16.2375748], [52.2387236, 16.2374514], [52.2387242, 16.2373498], [52.238726, 16.2372486], [52.2387292, 16.2371462], [52.2387365, 16.2370205], [52.2387451, 16.2369169], [52.2387555, 16.2368148], [52.2387679, 16.2367131], [52.2387819, 16.2366117], [52.238797, 16.2365115], [52.2388131, 16.2364132], [52.2388301, 16.2363154], [52.2388515, 16.2361973], [52.2388697, 16.2360997], [52.2388882, 16.2360026], [52.238907, 16.2359051], [52.23893, 16.235787], [52.2389492, 16.235689], [52.2389683, 16.2355918], [52.2389875, 16.2354939], [52.2390107, 16.2353753], [52.2390297, 16.2352772], [52.2390486, 16.2351798], [52.2390675, 16.2350817], [52.2390902, 16.2349627], [52.2391091, 16.2348638], [52.2391277, 16.2347658], [52.2391463, 16.2346672], [52.2391688, 16.2345478], [52.2391873, 16.2344491], [52.2392058, 16.2343509], [52.2392243, 16.2342523], [52.2392429, 16.2341528], [52.2392615, 16.2340531], [52.2392799, 16.2339546], [52.2392984, 16.2338559], [52.2393209, 16.2337362], [52.2393395, 16.2336368], [52.2393579, 16.2335383], [52.2393764, 16.2334396], [52.2393988, 16.2333199], [52.2394175, 16.2332206], [52.239436, 16.2331219], [52.2394546, 16.2330228], [52.239477, 16.2329029], [52.2394956, 16.2328035], [52.2395141, 16.2327051], [52.2395326, 16.2326062], [52.2395534, 16.2324857], [52.2395677, 16.2323846], [52.23958, 16.2322835], [52.2395877, 16.2321804], [52.23959, 16.2320544], [52.239589, 16.2319498], [52.2395858, 16.2318464], [52.2395769, 16.2317436], [52.2395577, 16.2316423], [52.23953, 16.2315467], [52.2394951, 16.2314583], [52.2394529, 16.2313787], [52.2393932, 16.2312966], [52.2393379, 16.2312419], [52.239279, 16.2312009], [52.2392168, 16.2311744], [52.2391394, 16.231162], [52.2390751, 16.231168], [52.2390127, 16.2311892], [52.2389526, 16.231225], [52.2388852, 16.2312869], [52.2388351, 16.2313516], [52.2387916, 16.2314267], [52.2387532, 16.2315086], [52.2387144, 16.2316158], [52.2386929, 16.2317136], [52.2386782, 16.231813], [52.2386659, 16.2319136], [52.2386557, 16.2320151], [52.2386512, 16.2321157], [52.2386495, 16.2322149], [52.2386484, 16.2323148], [52.2386469, 16.2324359], [52.2386444, 16.2325369], [52.23864, 16.2326381], [52.2386334, 16.2327396], [52.2386228, 16.2328628], [52.2386116, 16.2329648], [52.2385986, 16.2330653], [52.2385841, 16.233166], [52.2385647, 16.2332871], [52.2385475, 16.2333866], [52.2385298, 16.2334852], [52.2385113, 16.2335838], [52.2384884, 16.2337031], [52.2384691, 16.233802], [52.23845, 16.2338999], [52.2384306, 16.2339985], [52.2384071, 16.2341177], [52.2383878, 16.2342163], [52.2383686, 16.2343143], [52.2383495, 16.2344128], [52.2383303, 16.2345122], [52.2383112, 16.2346117], [52.2382925, 16.2347098], [52.2382738, 16.2348083], [52.2382512, 16.2349276], [52.2382325, 16.2350268], [52.238214, 16.2351251], [52.2381954, 16.2352236], [52.238173, 16.2353431], [52.2381544, 16.2354424], [52.2381359, 16.2355412], [52.2381174, 16.2356403], [52.2380949, 16.2357603], [52.2380763, 16.2358596], [52.2380579, 16.235958], [52.2380394, 16.2360568], [52.2380171, 16.2361765], [52.2379987, 16.2362754], [52.2379803, 16.2363736], [52.2379619, 16.2364723], [52.2379394, 16.2365919], [52.2379207, 16.2366912], [52.2379022, 16.2367896], [52.237886, 16.2368898], [52.237874, 16.2369926], [52.2378696, 16.237097], [52.2378752, 16.237201], [52.2378889, 16.2373037], [52.237914, 16.2374242], [52.2379398, 16.2375199], [52.2379713, 16.2376097], [52.2380086, 16.2376935], [52.238057, 16.2377901], [52.2380986, 16.2378678], [52.2381401, 16.2379436], [52.238184, 16.2380166], [52.2382473, 16.2380878], [52.2383049, 16.2381334], [52.238365, 16.2381688], [52.2384279, 16.2381904], [52.2385058, 16.2381955], [52.2385701, 16.2381846], [52.2386322, 16.238159], [52.2386916, 16.2381196], [52.2387475, 16.2380663], [52.2390872, 16.2357808], [52.2391022, 16.2357023], [52.2391214, 16.2356036], [52.2391407, 16.2355056], [52.2391599, 16.2354083], [52.2391793, 16.2353103], [52.2391988, 16.2352114], [52.2392181, 16.2351129], [52.2392371, 16.2350151], [52.2392562, 16.2349168], [52.2392791, 16.2347976], [52.2392981, 16.2346987], [52.2393169, 16.2346003], [52.2393357, 16.2345012], [52.2393583, 16.2343814], [52.239377, 16.2342821], [52.2393956, 16.2341838], [52.2394142, 16.2340849], [52.2394329, 16.2339852], [52.2394514, 16.2338861], [52.2394698, 16.2337877], [52.2394881, 16.233689], [52.2395104, 16.2335694], [52.239529, 16.2334699], [52.2395474, 16.2333714], [52.2395659, 16.2332726], [52.2395884, 16.2331527], [52.239607, 16.2330535], [52.2396255, 16.232955], [52.239644, 16.2328563], [52.2396664, 16.2327369], [52.2396852, 16.232638], [52.2397079, 16.2325424], [52.239734, 16.2324489], [52.2397703, 16.2323388], [52.2398075, 16.2322543], [52.2398476, 16.2321749], [52.2398901, 16.2320974], [52.2399343, 16.2320221], [52.2399788, 16.2319484], [52.2400232, 16.2318754], [52.2400674, 16.2318021], [52.2401206, 16.2317124], [52.2401645, 16.2316367], [52.2402053, 16.2315582], [52.240241, 16.2314718], [52.2402778, 16.2313607], [52.2402998, 16.2312615], [52.2403118, 16.2311583], [52.2403159, 16.2310531], [52.2403089, 16.2309255], [52.2402925, 16.2308227], [52.2402683, 16.2307257], [52.2402357, 16.2306353], [52.2401862, 16.230538], [52.2401379, 16.2304691], [52.2400846, 16.2304129], [52.2400267, 16.2303701], [52.2399525, 16.2303371], [52.2398892, 16.2303263], [52.2398259, 16.2303306], [52.2397632, 16.2303501], [52.2397024, 16.2303847], [52.2396449, 16.23043], [52.2395916, 16.2304843], [52.2395444, 16.2305533], [52.2394945, 16.2306476], [52.2394556, 16.230728], [52.2394188, 16.2308093], [52.239389, 16.2308988], [52.2393624, 16.2310153], [52.239344, 16.231114], [52.2393276, 16.2312125], [52.2393163, 16.231313], [52.2393081, 16.2314362], [52.2393032, 16.2315386], [52.2392989, 16.23164], [52.239294, 16.2317417], [52.2392865, 16.2318647], [52.2392785, 16.2319665], [52.2392689, 16.2320675], [52.2392574, 16.2321687], [52.2392416, 16.2322906], [52.239227, 16.2323911], [52.2392114, 16.2324904], [52.2391947, 16.23259], [52.2391772, 16.23269], [52.2391592, 16.2327892], [52.2391408, 16.2328876], [52.2391221, 16.2329861], [52.2390991, 16.2331056], [52.2390798, 16.2332049], [52.2390607, 16.233303], [52.2390416, 16.2334015], [52.2390184, 16.2335207], [52.2389993, 16.2336195], [52.2389804, 16.2337175], [52.2389729, 16.2337567], [52.2388486, 16.23441], [52.2388302, 16.2345084], [52.2388119, 16.2346071], [52.2387896, 16.2347269], [52.2387711, 16.2348264], [52.2387527, 16.2349248], [52.2387343, 16.2350235], [52.2387119, 16.235143], [52.2386932, 16.2352429], [52.2386748, 16.2353415], [52.2386564, 16.2354402], [52.2386448, 16.2354998], [52.2384412, 16.2359715], [52.2383858, 16.2360261], [52.2383265, 16.2360678], [52.2382506, 16.2360995], [52.2381854, 16.2361095], [52.2381211, 16.2361044], [52.2380579, 16.2360845], [52.237985, 16.2360412], [52.2379284, 16.23599], [52.2378775, 16.2359268], [52.2378328, 16.2358524], [52.2377881, 16.2357495], [52.2377595, 16.2356549], [52.2377398, 16.2355563], [52.2377274, 16.2354549], [52.2377251, 16.2353291], [52.2377334, 16.2352256], [52.2377466, 16.2351256], [52.2377621, 16.2350273], [52.237787, 16.2349107], [52.2378119, 16.2348146], [52.2378372, 16.2347207], [52.2378618, 16.2346263], [52.2378892, 16.2345109], [52.2379098, 16.234414], [52.2379279, 16.2343169], [52.2379437, 16.2342186], [52.2379601, 16.2340986], [52.2379716, 16.2339981], [52.2379812, 16.2338982], [52.2379896, 16.2337977], [52.2379982, 16.2336756], [52.2380044, 16.2335738], [52.2380099, 16.2334729], [52.238015, 16.2333714], [52.2380207, 16.2332483], [52.2380252, 16.2331461], [52.2380296, 16.2330447], [52.238034, 16.2329428], [52.2380393, 16.2328191], [52.2380437, 16.2327159], [52.2380481, 16.2326137], [52.2380527, 16.232511], [52.2380584, 16.2323864], [52.2380632, 16.2322832], [52.2380681, 16.2321809], [52.2380731, 16.2320781], [52.2380792, 16.2319535], [52.2380843, 16.2318502], [52.2380895, 16.2317475], [52.2380947, 16.2316443], [52.2381011, 16.2315195], [52.2381064, 16.231416], [52.2381116, 16.2313134], [52.2381169, 16.2312101], [52.2381233, 16.2310854], [52.2381286, 16.2309824], [52.2381338, 16.23088], [52.238139, 16.230777], [52.2381444, 16.2306732], [52.2381497, 16.2305695], [52.2381549, 16.230467], [52.2381602, 16.2303641], [52.2381665, 16.2302393], [52.2381717, 16.2301359], [52.2381768, 16.2300334], [52.238182, 16.2299304], [52.2381883, 16.2298057], [52.2381936, 16.2297019], [52.2381988, 16.2295993], [52.238204, 16.2294963], [52.2382103, 16.2293714], [52.2382155, 16.2292679], [52.2382206, 16.2291652], [52.2382258, 16.2290621], [52.2382321, 16.2289374], [52.2382374, 16.2288342], [52.2382426, 16.2287316], [52.2382478, 16.2286284], [52.238253, 16.2285244], [52.2382582, 16.2284207], [52.2382633, 16.228318], [52.2382685, 16.2282151], [52.2382748, 16.2280903], [52.23828, 16.227987], [52.2382851, 16.2278845], [52.2382903, 16.2277818], [52.2382966, 16.227657], [52.2383019, 16.2275531], [52.2383071, 16.2274503], [52.2383123, 16.2273471], [52.2383185, 16.2272221], [52.2383238, 16.2271187], [52.2383287, 16.2270161], [52.238329, 16.2269127], [52.2383223, 16.2267876], [52.2383124, 16.2266849], [52.2382931, 16.2265855], [52.2382643, 16.2264914], [52.2382204, 16.2263856], [52.2381763, 16.2263079], [52.2381263, 16.2262423], [52.238071, 16.2261881], [52.2380112, 16.2261471], [52.2379488, 16.2261214], [52.2378856, 16.2261104], [52.2378218, 16.2261143], [52.2377459, 16.2261394], [52.2376856, 16.2261762], [52.2376299, 16.2262265], [52.2375792, 16.2262898], [52.237422, 16.2267555], [52.2374113, 16.2268368], [52.2374006, 16.2269393], [52.2373949, 16.2270434], [52.2373932, 16.2271709], [52.2373936, 16.2272774], [52.2373942, 16.2273824], [52.2373938, 16.227488], [52.237391, 16.2276159], [52.2373864, 16.2277208], [52.2373797, 16.2278234], [52.237371, 16.2279246], [52.2373581, 16.2280458], [52.2373456, 16.2281461], [52.237332, 16.2282442], [52.2373173, 16.2283418], [52.2372984, 16.2284595], [52.237282, 16.2285572], [52.2372653, 16.2286537], [52.2372481, 16.2287503], [52.237227, 16.2288674], [52.2372091, 16.2289652], [52.2371913, 16.2290621], [52.2371736, 16.2291586], [52.2371537, 16.2292675], [52.237138, 16.2293532], [52.2371229, 16.2294362], [52.2371072, 16.2295226], [52.237088, 16.2296296], [52.2370724, 16.2297164], [52.2370572, 16.229801], [52.2370419, 16.2298866], [52.2370235, 16.2299891], [52.2370084, 16.2300739], [52.2369933, 16.2301586], [52.2369783, 16.2302434], [52.23696, 16.230346], [52.2369449, 16.2304314], [52.23693, 16.230516], [52.2369151, 16.2306009], [52.2368969, 16.2307039], [52.2368818, 16.2307892], [52.236867, 16.2308734], [52.2368521, 16.2309581], [52.236834, 16.2310607], [52.236819, 16.2311459], [52.2368041, 16.2312304], [52.2367892, 16.2313151], [52.2367711, 16.2314181], [52.236756, 16.2315034], [52.2367411, 16.2315883], [52.236726, 16.2316736], [52.2367077, 16.2317768], [52.2366927, 16.2318621], [52.2366777, 16.2319466], [52.2366626, 16.2320319], [52.2366474, 16.2321178], [52.2366323, 16.2322031], [52.2366174, 16.2322877], [52.2366024, 16.2323726], [52.2365842, 16.2324752], [52.2365697, 16.2325573], [52.2365557, 16.232636], [52.2365422, 16.232712], [52.236527, 16.2327983], [52.2365161, 16.2328593], [52.2365075, 16.232908], [52.2365004, 16.2329479], [52.2364934, 16.2329872], [52.2364888, 16.2330139], [52.2364849, 16.2330361], [52.2364816, 16.233055], [52.2364783, 16.2330741], [52.236476, 16.2330873], [52.2364741, 16.2330985], [52.2364725, 16.233108], [52.2364708, 16.2331177], [52.2364696, 16.2331245], [52.2364686, 16.2331303], [52.2364677, 16.2331352], [52.236467, 16.2331394], [52.2364663, 16.2331431], [52.2364658, 16.2331461], [52.2364653, 16.2331487], [52.2364648, 16.2331514], [52.2364645, 16.2331533]],
+                {"bubblingMouseEvents": true, "color": "black", "dashArray": null, "dashOffset": null, "fill": false, "fillColor": "black", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 0.5, "smoothFactor": 1.0, "stroke": true, "weight": 6}
+            ).addTo(feature_group_d6aa69bde5b19a0a5ce8e5774695f521);
+        
+    
+            var poly_line_b3e4d5db15f1b44a5bb13fcade4a727f = L.polyline(
+                [[52.2350804, 16.2409718], [52.2350804, 16.2409719], [52.2350804, 16.2409719], [52.2350805, 16.2409716], [52.2350826, 16.2409597], [52.2350895, 16.2409205], [52.2351034, 16.2408412], [52.2351184, 16.2407561], [52.2351352, 16.2406607], [52.2351535, 16.2405576], [52.2351769, 16.2404251], [52.2351971, 16.2403106], [52.2352176, 16.2401942], [52.2352371, 16.2400817], [52.2352637, 16.2399291], [52.2352862, 16.2397999], [52.2353089, 16.2396691], [52.2353313, 16.2395397], [52.2353581, 16.2393854], [52.2353802, 16.2392583], [52.2354016, 16.2391345], [52.2354225, 16.2390147], [52.2354461, 16.2388793], [52.2354648, 16.2387726], [52.2354829, 16.2386697], [52.235501, 16.2385668], [52.2355228, 16.2384428], [52.2355412, 16.2383387], [52.2355592, 16.2382361], [52.2355771, 16.2381341], [52.2355987, 16.2380107], [52.2356166, 16.2379083], [52.2356342, 16.2378074], [52.2356518, 16.2377066], [52.2356732, 16.2375848], [52.235691, 16.2374835], [52.2357087, 16.2373834], [52.2357264, 16.2372833], [52.2357478, 16.2371621], [52.2357656, 16.2370614], [52.2357834, 16.236962], [52.2358012, 16.2368627], [52.2358227, 16.2367424], [52.2358405, 16.2366426], [52.2358581, 16.2365439], [52.2358756, 16.2364449], [52.235897, 16.2363248], [52.2359148, 16.2362249], [52.2359325, 16.2361261], [52.2359502, 16.2360273], [52.2359716, 16.2359077], [52.2359894, 16.2358083], [52.2360071, 16.2357099], [52.2360248, 16.2356113], [52.2360463, 16.2354918], [52.236064, 16.2353928], [52.2360817, 16.2352944], [52.2360994, 16.2351955], [52.2361209, 16.2350759], [52.2361388, 16.2349766], [52.2361566, 16.2348783], [52.2361745, 16.2347796], [52.2361964, 16.2346601], [52.2362148, 16.2345615], [52.2362358, 16.2344648], [52.236262, 16.2343703], [52.2362981, 16.2342586], [52.2363354, 16.2341719], [52.2363808, 16.2340963], [52.2364321, 16.2340295], [52.2365007, 16.2339632], [52.2365615, 16.2339228], [52.2366248, 16.2338965], [52.2366898, 16.2338844], [52.2367559, 16.2338873], [52.2368208, 16.2339054], [52.2368826, 16.2339375], [52.2369413, 16.2339834], [52.2370062, 16.2340565], [52.2370537, 16.2341303], [52.2370936, 16.2342135], [52.2371261, 16.2343051], [52.2371543, 16.234425], [52.2371673, 16.2345292], [52.2371696, 16.2346336], [52.2371664, 16.2347372], [52.2371602, 16.2348615], [52.2371548, 16.2349639], [52.2371513, 16.2350654], [52.2371505, 16.235168], [52.237154, 16.2352923], [52.2371606, 16.2353948], [52.2371705, 16.2354963], [52.2371837, 16.2355973], [52.2371996, 16.2356984], [52.2372179, 16.2357983], [52.2372377, 16.2358959], [52.237259, 16.2359929], [52.2372863, 16.2361097], [52.2373097, 16.236206], [52.2373334, 16.2363011], [52.2373575, 16.2363961], [52.2373869, 16.2365109], [52.2374112, 16.2366061], [52.2374354, 16.2367008], [52.2374596, 16.2367957], [52.2374889, 16.2369109], [52.2375129, 16.2370064], [52.2375366, 16.2371011], [52.2375604, 16.2371966], [52.237589, 16.2373122], [52.2376125, 16.2374079], [52.2376388, 16.2375011], [52.2376706, 16.2375909], [52.2377137, 16.2376949], [52.2377572, 16.2377726], [52.2378078, 16.2378372], [52.2378633, 16.2378917], [52.2379232, 16.2379344], [52.2379858, 16.2379624], [52.2380495, 16.2379757], [52.2381138, 16.2379745], [52.2381906, 16.237953], [52.2382518, 16.2379196], [52.2383089, 16.2378723], [52.2383615, 16.237812], [52.2384177, 16.2377236], [52.2384566, 16.2376392], [52.2384874, 16.2375475], [52.23851, 16.237449], [52.2385262, 16.2373246], [52.2385329, 16.2372205], [52.2385327, 16.2371154], [52.2385269, 16.2370105], [52.2385184, 16.2368852], [52.2385124, 16.2367815], [52.2385086, 16.2366794], [52.238507, 16.2365765], [52.2385093, 16.2364519], [52.2385142, 16.2363495], [52.2385218, 16.2362481], [52.238532, 16.236147], [52.2385444, 16.2360457], [52.2385583, 16.235945], [52.2385737, 16.2358465], [52.2385902, 16.2357482], [52.2386114, 16.2356296], [52.2386298, 16.2355318], [52.2386485, 16.235435], [52.2386675, 16.235338], [52.2386908, 16.2352205], [52.2387103, 16.2351229], [52.2387296, 16.2350257], [52.2387489, 16.2349281], [52.2387723, 16.2348097], [52.2387916, 16.2347114], [52.2388106, 16.234614], [52.2388296, 16.2345159], [52.2388524, 16.2343969], [52.2388712, 16.2342983], [52.2388898, 16.2342003], [52.2389084, 16.2341019], [52.2389272, 16.2340025], [52.2389497, 16.2338833], [52.2389682, 16.2337851], [52.2389867, 16.2336862], [52.2390054, 16.2335866], [52.2390241, 16.2334875], [52.2390426, 16.233389], [52.2390612, 16.2332902], [52.2390837, 16.2331704], [52.2391023, 16.2330712], [52.2391208, 16.2329726], [52.2391393, 16.2328736], [52.2391619, 16.2327536], [52.2391806, 16.2326541], [52.2391992, 16.2325556], [52.2392177, 16.2324567], [52.239245, 16.2323396], [52.2392745, 16.2322473], [52.2393072, 16.2321589], [52.2393444, 16.2320744], [52.2394011, 16.2319867], [52.2394544, 16.231926], [52.2395117, 16.2318772], [52.2395731, 16.2318427], [52.2396358, 16.2318169], [52.2396982, 16.2317959], [52.2397597, 16.2317778], [52.2398199, 16.2317508], [52.2398891, 16.2316964], [52.239942, 16.2316375], [52.2399895, 16.2315676], [52.2400302, 16.2314862], [52.2400696, 16.2313766], [52.2400933, 16.2312787], [52.2401077, 16.2311773], [52.2401132, 16.2310731], [52.2401079, 16.2309469], [52.2400931, 16.2308453], [52.24007, 16.230749], [52.2400383, 16.2306588], [52.2399895, 16.2305613], [52.2399417, 16.2304918], [52.2398888, 16.2304348], [52.239831, 16.2303905], [52.2397566, 16.230356], [52.2396932, 16.2303438], [52.2396299, 16.2303464], [52.2395672, 16.2303639], [52.2395061, 16.2303965], [52.2394487, 16.2304429], [52.2393959, 16.2304994], [52.2393453, 16.2305595], [52.2392841, 16.2306306], [52.2392353, 16.2306932], [52.2391918, 16.2307654], [52.239151, 16.2308421], [52.239103, 16.2309375], [52.2390633, 16.2310164], [52.2390271, 16.2310988], [52.2389996, 16.231192], [52.2389752, 16.231311], [52.2389583, 16.2314114], [52.2389486, 16.2315133], [52.2389491, 16.2316175], [52.2389607, 16.2317428], [52.2389794, 16.2318432], [52.2390026, 16.2319391], [52.2390276, 16.2320333], [52.2390565, 16.2321474], [52.2390731, 16.2322462], [52.2390794, 16.2323474], [52.2390763, 16.2324491], [52.2390686, 16.2325512], [52.239056, 16.2326515], [52.239039, 16.2327485], [52.2390197, 16.2328447], [52.2389937, 16.2329602], [52.2389711, 16.2330553], [52.2389482, 16.2331502], [52.238925, 16.2332456], [52.2388972, 16.2333615], [52.2388745, 16.2334582], [52.2388525, 16.2335543], [52.2388309, 16.2336514], [52.2388054, 16.2337696], [52.2387849, 16.2338675], [52.2387649, 16.2339652], [52.2387452, 16.2340633], [52.2387218, 16.2341823], [52.2387027, 16.2342812], [52.2386839, 16.2343792], [52.2386652, 16.2344779], [52.2386464, 16.2345775], [52.2386279, 16.2346766], [52.2386096, 16.2347749], [52.2385913, 16.2348735], [52.2385692, 16.234993], [52.2385509, 16.235092], [52.2385326, 16.2351905], [52.2385142, 16.2352893], [52.238492, 16.235409], [52.2384736, 16.2355082], [52.2384552, 16.2356066], [52.2384366, 16.2357055], [52.2384141, 16.235825], [52.2383955, 16.2359238], [52.2383771, 16.236022], [52.2383586, 16.2361206], [52.2383362, 16.2362402], [52.2383175, 16.2363395], [52.2382991, 16.2364378], [52.2382805, 16.2365367], [52.238258, 16.2366563], [52.2382394, 16.2367551], [52.238221, 16.2368533], [52.2382024, 16.2369518], [52.2381795, 16.2370491], [52.2381515, 16.2371431], [52.2381202, 16.2372332], [52.2380811, 16.2373162], [52.2380233, 16.2374021], [52.2379701, 16.2374632], [52.2379143, 16.2375145], [52.237857, 16.2375592], [52.2377868, 16.2376086], [52.2377292, 16.2376499], [52.2376758, 16.2377043], [52.2376272, 16.2377721], [52.2375762, 16.2378679], [52.2375421, 16.2379577], [52.2375166, 16.2380534], [52.2374992, 16.2381546], [52.2374902, 16.2382809], [52.2374929, 16.2383857], [52.2375046, 16.2384879], [52.2375253, 16.2385866], [52.2375612, 16.2386986], [52.2375998, 16.2387826], [52.237645, 16.2388559], [52.2376963, 16.2389184], [52.2377532, 16.2389681], [52.2378136, 16.2390037], [52.2378757, 16.2390248], [52.2379392, 16.2390309], [52.2380157, 16.2390182], [52.2380773, 16.2389917], [52.2381358, 16.2389539], [52.2381915, 16.2389054], [52.2382516, 16.2388274], [52.238295, 16.2387518], [52.2383347, 16.2386732], [52.2383735, 16.2385938], [52.2384213, 16.2384999], [52.2384615, 16.2384235], [52.2384952, 16.2383388], [52.2385226, 16.2382467], [52.238552, 16.238132], [52.2385745, 16.2380358], [52.2385937, 16.2379391], [52.2386037, 16.2378365], [52.2386034, 16.237731], [52.2385965, 16.2376266], [52.2385853, 16.2375246], [52.2385714, 16.2374242], [52.2385536, 16.237304], [52.2385394, 16.2372046], [52.2385298, 16.237104], [52.2385279, 16.2369993], [52.2385362, 16.2368719], [52.238548, 16.2367678], [52.2385636, 16.2366667], [52.2385821, 16.2365676], [52.2386065, 16.2364499], [52.2386278, 16.2363538], [52.2386495, 16.2362592], [52.2386714, 16.2361641], [52.238698, 16.236049], [52.2387199, 16.2359532], [52.2387412, 16.235858], [52.2387623, 16.235762], [52.2387872, 16.2356452], [52.2388074, 16.2355484], [52.2388271, 16.2354519], [52.2388466, 16.2353545], [52.2388659, 16.2352561], [52.238885, 16.2351574], [52.2389037, 16.2350596], [52.2389224, 16.2349614], [52.2389448, 16.2348422], [52.2389634, 16.234743], [52.2389818, 16.2346446], [52.2390001, 16.2345459], [52.2390223, 16.2344263], [52.2390406, 16.2343272], [52.2390589, 16.2342287], [52.2390772, 16.2341298], [52.2390994, 16.2340102], [52.2391178, 16.2339111], [52.239136, 16.2338129], [52.2391544, 16.2337141], [52.2391769, 16.2335945], [52.2391955, 16.2334954], [52.2392139, 16.2333971], [52.2392324, 16.2332984], [52.2392549, 16.2331788], [52.2392735, 16.2330796], [52.2392919, 16.2329813], [52.2393105, 16.2328824], [52.2393291, 16.2327827], [52.2393478, 16.2326834], [52.2393663, 16.232585], [52.2393854, 16.2324866], [52.2394138, 16.2323702], [52.2394413, 16.2322764], [52.239475, 16.2321881], [52.2395179, 16.2321088], [52.2395758, 16.2320227], [52.2396262, 16.2319568], [52.2396776, 16.2318964], [52.2397293, 16.231837], [52.2397852, 16.2317507], [52.2398231, 16.2316661], [52.2398546, 16.2315749], [52.2398779, 16.2314763], [52.2398937, 16.2313511], [52.2398975, 16.2312454], [52.2398919, 16.2311413], [52.2398769, 16.2310393], [52.2398475, 16.2309221], [52.2398142, 16.2308328], [52.2397736, 16.2307528], [52.2397262, 16.2306827], [52.2396725, 16.2306243], [52.2396142, 16.2305797], [52.2395535, 16.2305494], [52.2394907, 16.2305337], [52.2394137, 16.2305348], [52.2393506, 16.2305522], [52.2392903, 16.2305838], [52.2392333, 16.230629], [52.2391704, 16.2307014], [52.2391248, 16.230774], [52.2390844, 16.2308524], [52.2390456, 16.2309321], [52.2389988, 16.2310278], [52.2389658, 16.2311137], [52.2389391, 16.2312051], [52.238915, 16.231299], [52.2388873, 16.2314137], [52.2388659, 16.2315091], [52.2388534, 16.2316091], [52.2388504, 16.2317124], [52.2388529, 16.2318165], [52.2388586, 16.2319202], [52.2388662, 16.2320218], [52.2388741, 16.2321232], [52.2388805, 16.2322463], [52.2388786, 16.2323474], [52.2388737, 16.2324475], [52.2388651, 16.2325478], [52.2388498, 16.2326677], [52.238835, 16.2327669], [52.2388182, 16.2328651], [52.2387999, 16.232963], [52.2387765, 16.2330818], [52.2387562, 16.23318], [52.2387359, 16.2332773], [52.2387153, 16.2333752], [52.2386903, 16.2334938], [52.2386697, 16.233592], [52.2386495, 16.2336899], [52.2386294, 16.2337883], [52.2386053, 16.2339079], [52.2385856, 16.234007], [52.2385664, 16.2341053], [52.2385473, 16.2342041], [52.2385281, 16.2343038], [52.2385092, 16.2344029], [52.2384905, 16.2345012], [52.2384719, 16.2345996], [52.2384495, 16.2347189], [52.2384309, 16.2348179], [52.2384125, 16.2349164], [52.238394, 16.2350154], [52.2383716, 16.2351352], [52.2383531, 16.2352344], [52.2383348, 16.2353327], [52.2383164, 16.2354315], [52.2382941, 16.2355511], [52.2382756, 16.23565], [52.2382573, 16.2357484], [52.2382389, 16.2358471], [52.2382166, 16.2359668], [52.238198, 16.236066], [52.2381796, 16.2361645], [52.2381611, 16.2362636], [52.2381386, 16.2363835], [52.23812, 16.2364825], [52.2381014, 16.2365809], [52.2380829, 16.2366797], [52.2380641, 16.2367794], [52.2380452, 16.2368789], [52.2380222, 16.2369748], [52.2379938, 16.2370676], [52.2379552, 16.2371764], [52.2379204, 16.2372639], [52.2378846, 16.2373487], [52.237848, 16.2374326], [52.2378112, 16.2375426], [52.2377906, 16.2376425], [52.2377777, 16.2377456], [52.2377733, 16.2378513], [52.2377805, 16.2379786], [52.2377959, 16.2380815], [52.2378199, 16.2381788], [52.2378524, 16.2382699], [52.2379018, 16.2383685], [52.2379498, 16.2384385], [52.238003, 16.2384962], [52.2380609, 16.2385411], [52.2381226, 16.2385721], [52.2381864, 16.2385883], [52.2382501, 16.2385895], [52.2383134, 16.2385758], [52.2383875, 16.2385394], [52.2384452, 16.2384938], [52.2384979, 16.2384363], [52.2385451, 16.2383669], [52.2385932, 16.2382689], [52.2386256, 16.2381794], [52.2386536, 16.2380882], [52.2386807, 16.2379967], [52.2387065, 16.2378813], [52.2387167, 16.2377794], [52.2387213, 16.2376775], [52.2387232, 16.2375748], [52.2387236, 16.2374514], [52.2387242, 16.2373498], [52.238726, 16.2372486], [52.2387292, 16.2371462], [52.2387365, 16.2370205], [52.2387451, 16.2369169], [52.2387555, 16.2368148], [52.2387679, 16.2367131], [52.2387819, 16.2366117], [52.238797, 16.2365115], [52.2388131, 16.2364132], [52.2388301, 16.2363154], [52.2388515, 16.2361973], [52.2388697, 16.2360997], [52.2388882, 16.2360026], [52.238907, 16.2359051], [52.23893, 16.235787], [52.2389492, 16.235689], [52.2389683, 16.2355918], [52.2389875, 16.2354939], [52.2390107, 16.2353753], [52.2390297, 16.2352772], [52.2390486, 16.2351798], [52.2390675, 16.2350817], [52.2390902, 16.2349627], [52.2391091, 16.2348638], [52.2391277, 16.2347658], [52.2391463, 16.2346672], [52.2391688, 16.2345478], [52.2391873, 16.2344491], [52.2392058, 16.2343509], [52.2392243, 16.2342523], [52.2392429, 16.2341528], [52.2392615, 16.2340531], [52.2392799, 16.2339546], [52.2392984, 16.2338559], [52.2393209, 16.2337362], [52.2393395, 16.2336368], [52.2393579, 16.2335383], [52.2393764, 16.2334396], [52.2393988, 16.2333199], [52.2394175, 16.2332206], [52.239436, 16.2331219], [52.2394546, 16.2330228], [52.239477, 16.2329029], [52.2394956, 16.2328035], [52.2395141, 16.2327051], [52.2395326, 16.2326062], [52.2395534, 16.2324857], [52.2395677, 16.2323846], [52.23958, 16.2322835], [52.2395877, 16.2321804], [52.23959, 16.2320544], [52.239589, 16.2319498], [52.2395858, 16.2318464], [52.2395769, 16.2317436], [52.2395577, 16.2316423], [52.23953, 16.2315467], [52.2394951, 16.2314583], [52.2394529, 16.2313787], [52.2393932, 16.2312966], [52.2393379, 16.2312419], [52.239279, 16.2312009], [52.2392168, 16.2311744], [52.2391394, 16.231162], [52.2390751, 16.231168], [52.2390127, 16.2311892], [52.2389526, 16.231225], [52.2388852, 16.2312869], [52.2388351, 16.2313516], [52.2387916, 16.2314267], [52.2387532, 16.2315086], [52.2387144, 16.2316158], [52.2386929, 16.2317136], [52.2386782, 16.231813], [52.2386659, 16.2319136], [52.2386557, 16.2320151], [52.2386512, 16.2321157], [52.2386495, 16.2322149], [52.2386484, 16.2323148], [52.2386469, 16.2324359], [52.2386444, 16.2325369], [52.23864, 16.2326381], [52.2386334, 16.2327396], [52.2386228, 16.2328628], [52.2386116, 16.2329648], [52.2385986, 16.2330653], [52.2385841, 16.233166], [52.2385647, 16.2332871], [52.2385475, 16.2333866], [52.2385298, 16.2334852], [52.2385113, 16.2335838], [52.2384884, 16.2337031], [52.2384691, 16.233802], [52.23845, 16.2338999], [52.2384306, 16.2339985], [52.2384071, 16.2341177], [52.2383878, 16.2342163], [52.2383686, 16.2343143], [52.2383495, 16.2344128], [52.2383303, 16.2345122], [52.2383112, 16.2346117], [52.2382925, 16.2347098], [52.2382738, 16.2348083], [52.2382512, 16.2349276], [52.2382325, 16.2350268], [52.238214, 16.2351251], [52.2381954, 16.2352236], [52.238173, 16.2353431], [52.2381544, 16.2354424], [52.2381359, 16.2355412], [52.2381174, 16.2356403], [52.2380949, 16.2357603], [52.2380763, 16.2358596], [52.2380579, 16.235958], [52.2380394, 16.2360568], [52.2380171, 16.2361765], [52.2379987, 16.2362754], [52.2379803, 16.2363736], [52.2379619, 16.2364723], [52.2379394, 16.2365919], [52.2379207, 16.2366912], [52.2379022, 16.2367896], [52.237886, 16.2368898], [52.237874, 16.2369926], [52.2378696, 16.237097], [52.2378752, 16.237201], [52.2378889, 16.2373037], [52.237914, 16.2374242], [52.2379398, 16.2375199], [52.2379713, 16.2376097], [52.2380086, 16.2376935], [52.238057, 16.2377901], [52.2380986, 16.2378678], [52.2381401, 16.2379436], [52.238184, 16.2380166], [52.2382473, 16.2380878], [52.2383049, 16.2381334], [52.238365, 16.2381688], [52.2384279, 16.2381904], [52.2385058, 16.2381955], [52.2385701, 16.2381846], [52.2386322, 16.238159], [52.2386916, 16.2381196], [52.2387475, 16.2380663], [52.2390872, 16.2357808], [52.2391022, 16.2357023], [52.2391214, 16.2356036], [52.2391407, 16.2355056], [52.2391599, 16.2354083], [52.2391793, 16.2353103], [52.2391988, 16.2352114], [52.2392181, 16.2351129], [52.2392371, 16.2350151], [52.2392562, 16.2349168], [52.2392791, 16.2347976], [52.2392981, 16.2346987], [52.2393169, 16.2346003], [52.2393357, 16.2345012], [52.2393583, 16.2343814], [52.239377, 16.2342821], [52.2393956, 16.2341838], [52.2394142, 16.2340849], [52.2394329, 16.2339852], [52.2394514, 16.2338861], [52.2394698, 16.2337877], [52.2394881, 16.233689], [52.2395104, 16.2335694], [52.239529, 16.2334699], [52.2395474, 16.2333714], [52.2395659, 16.2332726], [52.2395884, 16.2331527], [52.239607, 16.2330535], [52.2396255, 16.232955], [52.239644, 16.2328563], [52.2396664, 16.2327369], [52.2396852, 16.232638], [52.2397079, 16.2325424], [52.239734, 16.2324489], [52.2397703, 16.2323388], [52.2398075, 16.2322543], [52.2398476, 16.2321749], [52.2398901, 16.2320974], [52.2399343, 16.2320221], [52.2399788, 16.2319484], [52.2400232, 16.2318754], [52.2400674, 16.2318021], [52.2401206, 16.2317124], [52.2401645, 16.2316367], [52.2402053, 16.2315582], [52.240241, 16.2314718], [52.2402778, 16.2313607], [52.2402998, 16.2312615], [52.2403118, 16.2311583], [52.2403159, 16.2310531], [52.2403089, 16.2309255], [52.2402925, 16.2308227], [52.2402683, 16.2307257], [52.2402357, 16.2306353], [52.2401862, 16.230538], [52.2401379, 16.2304691], [52.2400846, 16.2304129], [52.2400267, 16.2303701], [52.2399525, 16.2303371], [52.2398892, 16.2303263], [52.2398259, 16.2303306], [52.2397632, 16.2303501], [52.2397024, 16.2303847], [52.2396449, 16.23043], [52.2395916, 16.2304843], [52.2395444, 16.2305533], [52.2394945, 16.2306476], [52.2394556, 16.230728], [52.2394188, 16.2308093], [52.239389, 16.2308988], [52.2393624, 16.2310153], [52.239344, 16.231114], [52.2393276, 16.2312125], [52.2393163, 16.231313], [52.2393081, 16.2314362], [52.2393032, 16.2315386], [52.2392989, 16.23164], [52.239294, 16.2317417], [52.2392865, 16.2318647], [52.2392785, 16.2319665], [52.2392689, 16.2320675], [52.2392574, 16.2321687], [52.2392416, 16.2322906], [52.239227, 16.2323911], [52.2392114, 16.2324904], [52.2391947, 16.23259], [52.2391772, 16.23269], [52.2391592, 16.2327892], [52.2391408, 16.2328876], [52.2391221, 16.2329861], [52.2390991, 16.2331056], [52.2390798, 16.2332049], [52.2390607, 16.233303], [52.2390416, 16.2334015], [52.2390184, 16.2335207], [52.2389993, 16.2336195], [52.2389804, 16.2337175], [52.2389729, 16.2337567], [52.2388486, 16.23441], [52.2388302, 16.2345084], [52.2388119, 16.2346071], [52.2387896, 16.2347269], [52.2387711, 16.2348264], [52.2387527, 16.2349248], [52.2387343, 16.2350235], [52.2387119, 16.235143], [52.2386932, 16.2352429], [52.2386748, 16.2353415], [52.2386564, 16.2354402], [52.2386448, 16.2354998], [52.2384412, 16.2359715], [52.2383858, 16.2360261], [52.2383265, 16.2360678], [52.2382506, 16.2360995], [52.2381854, 16.2361095], [52.2381211, 16.2361044], [52.2380579, 16.2360845], [52.237985, 16.2360412], [52.2379284, 16.23599], [52.2378775, 16.2359268], [52.2378328, 16.2358524], [52.2377881, 16.2357495], [52.2377595, 16.2356549], [52.2377398, 16.2355563], [52.2377274, 16.2354549], [52.2377251, 16.2353291], [52.2377334, 16.2352256], [52.2377466, 16.2351256], [52.2377621, 16.2350273], [52.237787, 16.2349107], [52.2378119, 16.2348146], [52.2378372, 16.2347207], [52.2378618, 16.2346263], [52.2378892, 16.2345109], [52.2379098, 16.234414], [52.2379279, 16.2343169], [52.2379437, 16.2342186], [52.2379601, 16.2340986], [52.2379716, 16.2339981], [52.2379812, 16.2338982], [52.2379896, 16.2337977], [52.2379982, 16.2336756], [52.2380044, 16.2335738], [52.2380099, 16.2334729], [52.238015, 16.2333714], [52.2380207, 16.2332483], [52.2380252, 16.2331461], [52.2380296, 16.2330447], [52.238034, 16.2329428], [52.2380393, 16.2328191], [52.2380437, 16.2327159], [52.2380481, 16.2326137], [52.2380527, 16.232511], [52.2380584, 16.2323864], [52.2380632, 16.2322832], [52.2380681, 16.2321809], [52.2380731, 16.2320781], [52.2380792, 16.2319535], [52.2380843, 16.2318502], [52.2380895, 16.2317475], [52.2380947, 16.2316443], [52.2381011, 16.2315195], [52.2381064, 16.231416], [52.2381116, 16.2313134], [52.2381169, 16.2312101], [52.2381233, 16.2310854], [52.2381286, 16.2309824], [52.2381338, 16.23088], [52.238139, 16.230777], [52.2381444, 16.2306732], [52.2381497, 16.2305695], [52.2381549, 16.230467], [52.2381602, 16.2303641], [52.2381665, 16.2302393], [52.2381717, 16.2301359], [52.2381768, 16.2300334], [52.238182, 16.2299304], [52.2381883, 16.2298057], [52.2381936, 16.2297019], [52.2381988, 16.2295993], [52.238204, 16.2294963], [52.2382103, 16.2293714], [52.2382155, 16.2292679], [52.2382206, 16.2291652], [52.2382258, 16.2290621], [52.2382321, 16.2289374], [52.2382374, 16.2288342], [52.2382426, 16.2287316], [52.2382478, 16.2286284], [52.238253, 16.2285244], [52.2382582, 16.2284207], [52.2382633, 16.228318], [52.2382685, 16.2282151], [52.2382748, 16.2280903], [52.23828, 16.227987], [52.2382851, 16.2278845], [52.2382903, 16.2277818], [52.2382966, 16.227657], [52.2383019, 16.2275531], [52.2383071, 16.2274503], [52.2383123, 16.2273471], [52.2383185, 16.2272221], [52.2383238, 16.2271187], [52.2383287, 16.2270161], [52.238329, 16.2269127], [52.2383223, 16.2267876], [52.2383124, 16.2266849], [52.2382931, 16.2265855], [52.2382643, 16.2264914], [52.2382204, 16.2263856], [52.2381763, 16.2263079], [52.2381263, 16.2262423], [52.238071, 16.2261881], [52.2380112, 16.2261471], [52.2379488, 16.2261214], [52.2378856, 16.2261104], [52.2378218, 16.2261143], [52.2377459, 16.2261394], [52.2376856, 16.2261762], [52.2376299, 16.2262265], [52.2375792, 16.2262898], [52.237422, 16.2267555], [52.2374113, 16.2268368], [52.2374006, 16.2269393], [52.2373949, 16.2270434], [52.2373932, 16.2271709], [52.2373936, 16.2272774], [52.2373942, 16.2273824], [52.2373938, 16.227488], [52.237391, 16.2276159], [52.2373864, 16.2277208], [52.2373797, 16.2278234], [52.237371, 16.2279246], [52.2373581, 16.2280458], [52.2373456, 16.2281461], [52.237332, 16.2282442], [52.2373173, 16.2283418], [52.2372984, 16.2284595], [52.237282, 16.2285572], [52.2372653, 16.2286537], [52.2372481, 16.2287503], [52.237227, 16.2288674], [52.2372091, 16.2289652], [52.2371913, 16.2290621], [52.2371736, 16.2291586], [52.2371537, 16.2292675], [52.237138, 16.2293532], [52.2371229, 16.2294362], [52.2371072, 16.2295226], [52.237088, 16.2296296], [52.2370724, 16.2297164], [52.2370572, 16.229801], [52.2370419, 16.2298866], [52.2370235, 16.2299891], [52.2370084, 16.2300739], [52.2369933, 16.2301586], [52.2369783, 16.2302434], [52.23696, 16.230346], [52.2369449, 16.2304314], [52.23693, 16.230516], [52.2369151, 16.2306009], [52.2368969, 16.2307039], [52.2368818, 16.2307892], [52.236867, 16.2308734], [52.2368521, 16.2309581], [52.236834, 16.2310607], [52.236819, 16.2311459], [52.2368041, 16.2312304], [52.2367892, 16.2313151], [52.2367711, 16.2314181], [52.236756, 16.2315034], [52.2367411, 16.2315883], [52.236726, 16.2316736], [52.2367077, 16.2317768], [52.2366927, 16.2318621], [52.2366777, 16.2319466], [52.2366626, 16.2320319], [52.2366474, 16.2321178], [52.2366323, 16.2322031], [52.2366174, 16.2322877], [52.2366024, 16.2323726], [52.2365842, 16.2324752], [52.2365697, 16.2325573], [52.2365557, 16.232636], [52.2365422, 16.232712], [52.236527, 16.2327983], [52.2365161, 16.2328593], [52.2365075, 16.232908], [52.2365004, 16.2329479], [52.2364934, 16.2329872], [52.2364888, 16.2330139], [52.2364849, 16.2330361], [52.2364816, 16.233055], [52.2364783, 16.2330741], [52.236476, 16.2330873], [52.2364741, 16.2330985], [52.2364725, 16.233108], [52.2364708, 16.2331177], [52.2364696, 16.2331245], [52.2364686, 16.2331303], [52.2364677, 16.2331352], [52.236467, 16.2331394], [52.2364663, 16.2331431], [52.2364658, 16.2331461], [52.2364653, 16.2331487], [52.2364648, 16.2331514], [52.2364645, 16.2331533]],
+                {"bubblingMouseEvents": true, "color": "lime", "dashArray": null, "dashOffset": null, "fill": false, "fillColor": "lime", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 1.0, "smoothFactor": 1.0, "stroke": true, "weight": 3}
+            ).addTo(feature_group_d6aa69bde5b19a0a5ce8e5774695f521);
+        
+    
+            poly_line_b3e4d5db15f1b44a5bb13fcade4a727f.bindTooltip(
+                `<div>
+                     Rzeczywisty ślad lotu (SITL)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_d6aa69bde5b19a0a5ce8e5774695f521.addTo(map_25085e243e9d22528c84798e690cdc2f);
+        
+    
+            var feature_group_d4f74e8486f0c9a775e3229c36b83187 = L.featureGroup(
+                {
+}
+            );
+        
+    
+            var marker_7c0b191eeb0567415277eb5cd8171c6d = L.marker(
+                [52.23906692759897, 16.23326199497181],
+                {
+}
+            ).addTo(feature_group_d4f74e8486f0c9a775e3229c36b83187);
+        
+    
+            var icon_756748595a1284073d0229eb4aff83f0 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "green",
+  "iconColor": "white",
+  "icon": "download",
+  "prefix": "glyphicon",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+            marker_7c0b191eeb0567415277eb5cd8171c6d.bindTooltip(
+                `<div>
+                     D1 planowany (człowiek (manekin))
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_7c0b191eeb0567415277eb5cd8171c6d.setIcon(icon_756748595a1284073d0229eb4aff83f0);
+            
+    
+            var marker_f5cbc17a679be1506e33e1361bd20588 = L.marker(
+                [52.23874739689084, 16.234961701833054],
+                {
+}
+            ).addTo(feature_group_d4f74e8486f0c9a775e3229c36b83187);
+        
+    
+            var icon_30d416d34c479ca6f11c901931f96c2f = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "green",
+  "iconColor": "white",
+  "icon": "download",
+  "prefix": "glyphicon",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+            marker_f5cbc17a679be1506e33e1361bd20588.bindTooltip(
+                `<div>
+                     D2 planowany (namiot)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_f5cbc17a679be1506e33e1361bd20588.setIcon(icon_30d416d34c479ca6f11c901931f96c2f);
+            
+    
+            var circle_marker_692df2c420774b91c86110aed078792c = L.circleMarker(
+                [52.239069900126005, 16.233256062508],
+                {"bubblingMouseEvents": true, "color": "black", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "lime", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 6, "stroke": true, "weight": 3}
+            ).addTo(feature_group_d4f74e8486f0c9a775e3229c36b83187);
+        
+    
+            circle_marker_692df2c420774b91c86110aed078792c.bindTooltip(
+                `<div>
+                     Zwolnienie 1 rzeczywiste: -0.48 m wzdłuż / -0.20 m w poprzek
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_5bac1e87c673c5ec7a3a1d2017f481d7 = L.circleMarker(
+                [52.23874682506, 16.234956401755],
+                {"bubblingMouseEvents": true, "color": "black", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "lime", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 6, "stroke": true, "weight": 3}
+            ).addTo(feature_group_d4f74e8486f0c9a775e3229c36b83187);
+        
+    
+            circle_marker_5bac1e87c673c5ec7a3a1d2017f481d7.bindTooltip(
+                `<div>
+                     Zwolnienie 2 rzeczywiste: -0.33 m wzdłuż / +0.17 m w poprzek
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_d4f74e8486f0c9a775e3229c36b83187.addTo(map_25085e243e9d22528c84798e690cdc2f);
+        
+    
+            var feature_group_480f889b925bbe56598e554fb38d93f8 = L.featureGroup(
+                {
+}
+            );
+        
+    
+            var poly_line_9d21da009c2db0356ed3711ae2694d35 = L.polyline(
+                [[52.239069900126005, 16.233256062508], [52.238949073025076, 16.233880250753657]],
+                {"bubblingMouseEvents": true, "color": "magenta", "dashArray": null, "dashOffset": null, "fill": false, "fillColor": "magenta", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 1.0, "smoothFactor": 1.0, "stroke": true, "weight": 2}
+            ).addTo(feature_group_480f889b925bbe56598e554fb38d93f8);
+        
+    
+            var circle_marker_e336f67ebe6eca1749aeec3a0c109eb5 = L.circleMarker(
+                [52.238949073025076, 16.233880250753657],
+                {"bubblingMouseEvents": true, "color": "magenta", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "magenta", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 5, "stroke": true, "weight": 3}
+            ).addTo(feature_group_480f889b925bbe56598e554fb38d93f8);
+        
+    
+            circle_marker_e336f67ebe6eca1749aeec3a0c109eb5.bindTooltip(
+                `<div>
+                     Przewidywane uderzenie 1: 0.20 m od celu
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var poly_line_6edf853883e46968cff88aef2e38c8ea = L.polyline(
+                [[52.23874682506, 16.234956401755], [52.23863146904848, 16.235577888145954]],
+                {"bubblingMouseEvents": true, "color": "magenta", "dashArray": null, "dashOffset": null, "fill": false, "fillColor": "magenta", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 1.0, "smoothFactor": 1.0, "stroke": true, "weight": 2}
+            ).addTo(feature_group_480f889b925bbe56598e554fb38d93f8);
+        
+    
+            var circle_marker_07c6211f0ce6c6348631de08f62e269f = L.circleMarker(
+                [52.23863146904848, 16.235577888145954],
+                {"bubblingMouseEvents": true, "color": "magenta", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "magenta", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 5, "stroke": true, "weight": 3}
+            ).addTo(feature_group_480f889b925bbe56598e554fb38d93f8);
+        
+    
+            circle_marker_07c6211f0ce6c6348631de08f62e269f.bindTooltip(
+                `<div>
+                     Przewidywane uderzenie 2: 0.06 m od celu
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_480f889b925bbe56598e554fb38d93f8.addTo(map_25085e243e9d22528c84798e690cdc2f);
+        
+    
+            var feature_group_81b8b796ca5d74cd76c1cd2943884660 = L.featureGroup(
+                {
+}
+            );
+        
+    
+            var marker_7159b8bf8cb9934ce8810b9ba68b7368 = L.marker(
+                [52.2365246, 16.2328117],
+                {
+}
+            ).addTo(feature_group_81b8b796ca5d74cd76c1cd2943884660);
+        
+    
+            var icon_e7b875de24070778e25229401b0cabc8 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "purple",
+  "iconColor": "white",
+  "icon": "plane",
+  "prefix": "glyphicon",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+            marker_7159b8bf8cb9934ce8810b9ba68b7368.bindTooltip(
+                `<div>
+                     Przyziemienie (-0.01 m od osi)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_7159b8bf8cb9934ce8810b9ba68b7368.setIcon(icon_e7b875de24070778e25229401b0cabc8);
+            
+    
+            var marker_a0c7a176c4845808bba196a0518c2c98 = L.marker(
+                [52.2364653, 16.2331487],
+                {
+}
+            ).addTo(feature_group_81b8b796ca5d74cd76c1cd2943884660);
+        
+    
+            var icon_e30901fe0fb05e2c2dfc92604b8703fb = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "black",
+  "iconColor": "white",
+  "icon": "stop",
+  "prefix": "glyphicon",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+            marker_a0c7a176c4845808bba196a0518c2c98.bindTooltip(
+                `<div>
+                     Zatrzymanie: 1150.4 m przed końcem pasa
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_a0c7a176c4845808bba196a0518c2c98.setIcon(icon_e30901fe0fb05e2c2dfc92604b8703fb);
+            
+    
+            feature_group_81b8b796ca5d74cd76c1cd2943884660.addTo(map_25085e243e9d22528c84798e690cdc2f);
+        
+    
+            var layer_control_1917dbb1ec5c34abb2d66229432ccbbe_layers = {
+                base_layers : {
+                    "Ortofoto (Esri)" : tile_layer_f4936188995ba465df56b64fa6d9c3f3,
+                    "OSM" : tile_layer_6b30592290b740f02d19021b037fe725,
+                },
+                overlays :  {
+                },
+            };
+            let layer_control_1917dbb1ec5c34abb2d66229432ccbbe = L.control.layers(
+                layer_control_1917dbb1ec5c34abb2d66229432ccbbe_layers.base_layers,
+                layer_control_1917dbb1ec5c34abb2d66229432ccbbe_layers.overlays,
+                {
+  "position": "topright",
+  "collapsed": true,
+  "autoZIndex": true,
+}
+            ).addTo(map_25085e243e9d22528c84798e690cdc2f);
+
+        
+</script>
+</html>

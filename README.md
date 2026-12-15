@@ -30,7 +30,7 @@ Oprogramowanie komputera pokładowego realizuje autonomiczną misję stałopłat
 - Optymalizacja inferencji bez zmiany wyników (te same cele i punkty zrzutu): 1 wątek detektora na CPU → −42% czasu procesora na zdjęcie; lekki detektor ONNX Runtime bez PyTorch → −27% pamięci, gotowość do pierwszej detekcji 1,6 → 0,8 s; przygotowana ścieżka ONNX → TensorRT FP16 na Jetsona (bez pomiarów na Jetsonie).
 - Narzut logowania < 0,02% czasu przetwarzania (wpis INFO 4,4 µs).
 - Integracja: w locie kamera podaje zdjęcia z przelotu testowego najbliższe pozycji samolotu w SITL, osobny proces wizji (kod Etapu 1) wyznacza cele, nadzór wizji wybiera cel z wizji albo punkt zapasowy, program podmienia ogon misji w autopilocie. Loty I1 (`zdjecia2`) i I2 (`zdjecia3`): oba cele z wizji 0,1–0,5 m od celów Etapu 1, przewidywany błąd trafienia ≤ 1,5 m, lądowanie na pasie; wszystkie kryteria spełnione ([wyniki](docs/rozdzialy/integracja.md)).
-- Failsafe wizji (karta 4.1) i baterii (4.2) w SITL: brak klatek (F1), zawieszenie detekcji (F5), brak namiotu (F7), brak obu celów (F8) — oba ładunki zawsze zrzucone, decyzja przed końcem przeszukiwania; niska bateria (F10) — przerwanie i lądowanie na pasie ([`etap3/results/FAILSAFE.md`](etap3/results/FAILSAFE.md)).
+- Failsafe wizji (karta 4.1) i baterii (4.2), każda sytuacja w SITL: brak klatek (F1), klatki ucięte i czarne (F2, F4), zawieszenie strumienia (F3), zawieszenie i awaria procesu detekcji (F5, F6), brak namiotu (F7), brak obu celów (F8), niewiarygodne dane (F9) — oba ładunki zawsze zrzucone, decyzja przed końcem przeszukiwania; niska bateria (F10) — przerwanie i lądowanie na pasie ([`etap3/results/FAILSAFE.md`](etap3/results/FAILSAFE.md)).
 
 ## Struktura repozytorium
 

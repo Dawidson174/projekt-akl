@@ -15,14 +15,20 @@ przed końcem przeszukiwania.
 |---|---|---|---|---|---|---|---|---|---|
 | I1 | brak (lot zintegrowany) | `20261214_221530_I1` | — | 67,5 s (270 s), bez czekania | **oba z wizji** (manekin 0,5 m, namiot 0,1 m od Etapu 1) | ✅ | 0,5 m / 1,5 m | ✅ na pasie, rozbrojony (kod 0) | ✅ wszystkie |
 | F1 | brak klatek od początku przeszukiwania (`--inject-no-frames-s 0`) | `20261214_221827_F1` | `CAMERA_NO_FRAMES` po 10,0 s (40 s) | 71,4 s (286 s): termin 4 s po DROP_UPDATE, ~10 s autopilota przed końcem przeszukiwania | **oba punkty zapasowe** (`NO_RESULT_BY_DEADLINE`) | ✅ | 0,8 m / 1,1 m | ✅ (kod 0) | ✅ |
+| F2 | klatki uszkodzone: ucięty JPEG (`--inject-corrupt-frames truncated`) | `20261215_003758_F2` | każda klatka odrzucona przez proces wizji („ucięty JPEG”, 133 z 133) | 71,4 s (286 s): po terminie | **oba punkty zapasowe** (`NO_RESULT_BY_DEADLINE`) | ✅ | 1,3 m / 0,2 m | ✅ (kod 0) | ✅ |
+| F3 | zawieszenie strumienia (`--inject-stream-hang-s 0`) | `20261215_004032_F3` | `CAMERA_NO_FRAMES` po 10,0 s (40 s) | 71,5 s (286 s): po terminie | **oba punkty zapasowe** | ✅ | 1,3 m / 0,1 m | ✅ (kod 0) | ✅ |
+| F4 | klatki uszkodzone: czarne (`--inject-corrupt-frames black`) | `20261215_004302_F4` | każda klatka odrzucona („czarna klatka”, 134 z 134) | 71,5 s (286 s): po terminie | **oba punkty zapasowe** | ✅ | 1,0 m / 0,2 m | ✅ (kod 0) | ✅ |
 | F5 | zawieszenie procesu detekcji (`--inject-detector-hang-s 0`) | `20261214_222058_F5` | zawieszenie przy 1. klatce (1,6 s); `VISION_HANG` po 4,9 s bez heartbeatu (6,5 s od SEARCH), proces zabity (`terminate`) | 67,5 s (270 s), bez czekania (wizja niesprawna) | **oba punkty zapasowe** | ✅ | 0,3 m / 0,0 m | ✅ (kod 0) | ✅ |
+| F6 | awaria procesu detekcji, `exit 1` (`--inject-detector-crash-s 0 --inject-crash-mode exit`) | `20261215_004532_F6` | `VISION_CRASH` 25 ms po zakończeniu procesu (przy 1. klatce, 1,6 s) | 67,3 s (270 s), bez czekania | **oba punkty zapasowe** | ✅ | 0,2 m / 0,1 m | ✅ (kod 0) | ✅ |
 | F7 | brak wykrycia namiotu (`--inject-drop-class tent`) | `20261214_222326_F7` | namiot: brak wykrycia | 71,5 s (286 s): czekanie do terminu na namiot | **manekin z wizji** (1,0 m od Etapu 1) **+ punkt zapasowy namiotu** | ✅ | 0,9 m / 0,3 m (zrzut 2 oceniony z `.BIN`) | ✅ (kod 0) | ✅ |
 | F8 | brak wykrycia obu celów (`--inject-drop-class all`) | `20261214_222601_F8` | oba: brak wykrycia | 71,5 s (286 s): czekanie do terminu | **oba punkty zapasowe** | ✅ | 1,4 m / 0,1 m | ✅ (kod 0) | ✅ |
+| F9 | niewiarygodne dane (wariant `etap3/variants/f9_niewiarygodne.yaml`: R95 ≤ 2 m) | `20261215_004802_F9` | manekin R95 5,5 m, namiot R95 5,0 m > 2 m: niewiarygodne | 71,4 s (286 s): czekanie do terminu | **oba punkty zapasowe** | ✅ | 0,3 m / 0,4 m | ✅ (kod 0) | ✅ |
 | F10 | niska bateria w locie zintegrowanym (`--inject-battery-fail-s 40`) | `20261214_223506_F10` | wstrzyknięcie 40 s autopilota po SEARCH (`SIM_BATT_VOLTAGE` 10,3 V); `FAILSAFE BATERIA` po 2 s (10,27 V < 10,8 V), `MAV_CMD_DO_LAND_START` → ACCEPTED | — (misja przerwana przed decyzją) | **przerwanie misji, powrót nad pas, lądowanie** (karta 4.2); nadzór wizji kończy pracę | — (przed zrzutem) | — | ✅ na pasie 75 s autopilota po decyzji, rozbrojony (kod 2) | ✅ (przerwanie i lądowanie) |
 | I2 | brak (lot zintegrowany, `zdjecia3`) | `20261214_222935_I2` | — | 67,4 s (270 s), bez czekania | **oba z wizji** (manekin 0,1 m, namiot 0,3 m od Etapu 1) | ✅ | 0,4 m / 0,8 m | ✅ (kod 0) | ✅ wszystkie |
 
 Wnioski:
-- We wszystkich lotach z awarią wizji (F1, F5, F7, F8) **oba ładunki zostały zrzucone** w strefie, a decyzja zapadła
+- Wszystkie sytuacje karty 4.1 i 4.2 sprawdzono w SITL. We wszystkich lotach z awarią wizji (F1–F9) **oba
+  ładunki zostały zrzucone** w strefie, a decyzja zapadła
   przed końcem przeszukiwania; misja nie czekała na wizję dłużej niż termin nadzoru (4 s rzeczywiste = 16 s
   autopilota przy ×4, rezerwa 10 s autopilota na liczenie i wgranie ogona v2).
 - Niska bateria (F10, karta 4.2) w locie zintegrowanym: program misji przerywa przeszukiwanie, nadzór wizji kończy

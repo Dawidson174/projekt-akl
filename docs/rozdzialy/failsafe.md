@@ -114,19 +114,24 @@ wstrzyknięcia, chwilę wykrycia (`FAILSAFE ...`, moduł `supervisor`) i decyzj�
 | nr | awaria (flaga) | wykrycie | decyzja i uzasadnienie | wynik w SITL |
 |---|---|---|---|---|
 | F1 | brak klatek od początku przeszukiwania (`--inject-no-frames-s 0`) | brak klatek > 10 s | oba punkty zapasowe: brak danych o celach | ✅ wykrycie po 10,0 s; oba zrzuty (0,8 i 1,1 m); lądowanie na pasie (`20261214_221827_F1`) |
+| F2 | klatki uszkodzone: ucięty JPEG (`--inject-corrupt-frames truncated`) | kontrola znaczników JPEG, klatka odrzucona | brak wyników wizji: oba punkty zapasowe po terminie | ✅ 133 z 133 klatek odrzuconych; oba zrzuty (1,3 i 0,2 m); lądowanie (`20261215_003758_F2`) |
+| F3 | zawieszenie strumienia (`--inject-stream-hang-s 0`) | brak klatek > 10 s | jak F1 | ✅ wykrycie po 10,0 s; oba zrzuty (1,3 i 0,1 m); lądowanie (`20261215_004032_F3`) |
+| F4 | klatki uszkodzone: czarne (`--inject-corrupt-frames black`) | kontrola jasności, klatka odrzucona | jak F2 | ✅ 134 z 134 klatek odrzuconych; oba zrzuty (1,0 i 0,2 m); lądowanie (`20261215_004302_F4`) |
 | F5 | zawieszenie procesu detekcji (`--inject-detector-hang-s 0`) | heartbeat starszy niż 5 s, zabicie procesu | punkty zapasowe bez czekania: zawieszony proces nie odda wyniku | ✅ wykrycie 4,9 s po zawieszeniu; oba zrzuty (0,3 i 0,0 m); lądowanie (`20261214_222058_F5`) |
+| F6 | awaria procesu detekcji, `exit 1` (`--inject-detector-crash-s 0 --inject-crash-mode exit`) | proces nie żyje | punkty zapasowe bez czekania; bez restartu | ✅ wykrycie 25 ms po zakończeniu procesu; oba zrzuty (0,2 i 0,1 m); lądowanie (`20261215_004532_F6`) |
 | F7 | brak wykrycia namiotu (`--inject-drop-class tent`) | namiot niewykryty do terminu | manekin z wizji + punkt zapasowy namiotu (karta 4.1) | ✅ manekin 1,0 m od Etapu 1; oba zrzuty (0,9 i 0,3 m); lądowanie (`20261214_222326_F7`) |
 | F8 | brak wykrycia obu celów (`--inject-drop-class all`) | oba niewykryte do terminu | oba punkty zapasowe (karta 4.1) | ✅ oba zrzuty (1,4 i 0,1 m); lądowanie (`20261214_222601_F8`) |
+| F9 | niewiarygodne dane (wariant konfiguracji: R95 ≤ 2 m) | cele z wizji z R95 5,0–5,5 m > 2 m | oba punkty zapasowe (karta 4.1: niewiarygodne dane) | ✅ oba zrzuty (0,3 i 0,4 m); lądowanie (`20261215_004802_F9`) |
 | F10 | niska bateria w locie zintegrowanym (`--inject-battery-fail-s 40`) | 10,27 V < 10,8 V przez 2 s | przerwanie, powrót nad pas, lądowanie (karta 4.2); nadzór wizji kończy pracę | ✅ lądowanie na pasie, kod 2 (`20261214_223506_F10`) |
 
-**Pozostałe sytuacje** (skutek dla misji jak w lotach powyżej):
+**Wszystkie sytuacje w skrócie** (każda sprawdzona w SITL, wiersze wyżej):
 
 | sytuacja (flaga) | wykrycie | decyzja |
 |---|---|---|
-| awaria procesu: wyjątek albo `exit 1` (`--inject-detector-crash-s T`) | proces nie żyje (`VISION_CRASH`) | cele sprzed awarii, jeśli wiarygodne, inaczej punkty zapasowe; bez restartu |
-| klatki uszkodzone (`--inject-corrupt-frames truncated` albo `black`) | kontrola JPEG i jasności, klatka odrzucona (`frames_bad`) | jak przy braku wykrycia (F7, F8) |
-| zawieszenie strumienia (`--inject-stream-hang-s T`) | brak klatek > 10 s | jak F1 |
-| cel niewiarygodny (pewność, R95, obserwacje, poza strefą) | kryteria z rozdz. 3 | punkt zapasowy tej klasy |
+| awaria procesu: wyjątek albo `exit 1` (`--inject-detector-crash-s T`, F6) | proces nie żyje (`VISION_CRASH`) | cele sprzed awarii, jeśli wiarygodne, inaczej punkty zapasowe; bez restartu |
+| klatki uszkodzone (`--inject-corrupt-frames truncated` albo `black`, F2, F4) | kontrola JPEG i jasności, klatka odrzucona (`frames_bad`) | jak przy braku wykrycia (F8) |
+| zawieszenie strumienia (`--inject-stream-hang-s T`, F3) | brak klatek > 10 s | jak F1 |
+| cel niewiarygodny (pewność, R95, obserwacje, poza strefą; F9) | kryteria z rozdz. 3 | punkt zapasowy tej klasy |
 
 **Testy jednostkowe** (`etap3/tests/test_supervisor.py`, `test_faults.py`, `test_integration.py`):
 
@@ -144,14 +149,14 @@ wstrzyknięcia, chwilę wykrycia (`FAILSAFE ...`, moduł `supervisor`) i decyzj�
 
 Loty F1–F10 (i I1, I2) jednym poleceniem: `etap3/run_flights.sh --speedup 4` (pojedynczo: `--only F7`).
 
-Uszkodzone klatki i zawieszenie strumienia są sprawdzone tylko testami jednostkowymi: ich skutek dla misji jest
-taki sam jak brak klatek albo brak wykrycia, które są sprawdzone w SITL (F1, F7, F8).
+Wszystkie sytuacje z karty 4.1 (kamera: brak klatek, klatki uszkodzone, zawieszenie strumienia; detekcja: awaria,
+zawieszenie; brak jednego / obu celów; niewiarygodne dane) i 4.2 (bateria) są sprawdzone w SITL.
 
 ## 7. Ograniczenia
 
 - Brak restartu procesu wizji po awarii (rozdz. 2); po awarii zostają cele sprzed niej albo punkty zapasowe.
 - Zawieszenie wykrywane po heartbeacie: proces, który wysyła heartbeat, ale nie przetwarza klatek, nie jest
   „zawieszony”; wtedy działa limit braku klatek i termin decyzji.
-- Uszkodzone klatki i zawieszenie strumienia tylko w testach jednostkowych (wyżej).
+- Awarie są wstrzykiwane programowo (pliki, proces), a nie na prawdziwej kamerze.
 - Wiarygodność celu oceniana progami; nie porównujemy celów z wizji z położeniem z `mission_input.yaml`
   (rozbieżność współrzędnych manekina opisana w rozdz. „Integracja”).
