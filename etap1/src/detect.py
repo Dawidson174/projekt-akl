@@ -78,19 +78,32 @@ def apply_clahe(img_bgr: np.ndarray) -> np.ndarray:
 
 
 class Detector:
-    def __init__(self, weights: str, imgsz: int, conf: float, iou: float, device: str, clahe: bool = False):
+    def __init__(self, weights: str, imgsz: int, conf: float, iou: float, device: str, clahe: bool = False,
+                 threads: int = 0):
         from ultralytics import YOLO
         self.model = YOLO(weights)
         self.imgsz, self.conf, self.iou, self.device, self.clahe = imgsz, conf, iou, device, clahe
+        self.threads = threads  # wątki PyTorch na CPU (0 = domyślne ultralytics); patrz etap3/results/PROFILING.md
         self.times_ms: list[float] = []
-        log.info(f"Detektor: weights={weights} imgsz={imgsz} conf={conf} iou={iou} device={device} clahe={clahe}")
+        log.info(f"Detektor: weights={weights} imgsz={imgsz} conf={conf} iou={iou} device={device} clahe={clahe}"
+                 + (f" wątki={threads}" if threads else ""))
+
+    def _pin_threads(self) -> None:
+        # ultralytics ustawia własną liczbę wątków przy budowie predyktora (pierwsze predict) -> ponownie po nim
+        import torch
+        if torch.get_num_threads() != self.threads:
+            torch.set_num_threads(self.threads)
 
     def __call__(self, img_bgr: np.ndarray) -> list[dict]:
         if self.clahe:
             img_bgr = apply_clahe(img_bgr)
+        if self.threads:
+            self._pin_threads()
         t0 = time.perf_counter()
         r = self.model.predict(img_bgr, imgsz=self.imgsz, conf=self.conf, iou=self.iou,
                                device=self.device, verbose=False)[0]
+        if self.threads:
+            self._pin_threads()
         self.times_ms.append((time.perf_counter() - t0) * 1000)
         dets = []
         for (x1, y1, x2, y2), c, s in zip(r.boxes.xyxy.cpu().numpy(), r.boxes.cls.cpu().numpy(),
@@ -116,12 +129,16 @@ def draw(img: np.ndarray, dets: list[dict], text: str = "") -> np.ndarray:
 
 
 def run_on_dataset(det: Detector, dataset: Path, out_dir: Path, save_annotated: bool = True,
-                   save_all_frames: bool = False) -> pd.DataFrame:
-    """Detekcja na wszystkich *.jpg przelotu -> detections.csv (+ kadry z ramkami)."""
+                   save_all_frames: bool = False, only: set[str] | None = None) -> pd.DataFrame:
+    """Detekcja na wszystkich *.jpg przelotu -> detections.csv (+ kadry z ramkami).
+    only - nazwy plików do inferencji (np. tylko zdjęcia przepuszczone przez filtr); None = wszystkie."""
     ann = out_dir / "annotated"
     ann.mkdir(parents=True, exist_ok=True)
     rows = []
     files = sorted(dataset.glob("*.jpg"))
+    if only is not None:
+        log.info(f"Pomijam inferencję na {sum(f.name not in only for f in files)} zdjęciach odrzuconych przez filtr")
+        files = [f for f in files if f.name in only]
     log.info(f"Inferencja na {len(files)} zdjęciach z {dataset}")
     for f in files:
         img = cv2.imread(str(f))

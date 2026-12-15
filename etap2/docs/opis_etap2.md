@@ -126,7 +126,7 @@ Ramka `MAV_FRAME_GLOBAL_RELATIVE_ALT` (względem home = środek pasa, wysokość
    obsługiwane (test `test_both_takeoff_directions`).
 2. **Przelot do strefy:** najkrótsza ścieżka Dubinsa, punkty co ~25 m na łukach (funkcje `dubins_shortest` i
    `mission_points` z Etapu 1). Łuki planowane są przy 25° (R = 42,9 m), czyli z rezerwą 5° do limitu autopilota
-   30°. Przy planowaniu na samej granicy (30°, R_min = 34,6 m z promptu) L1 nie miał rezerwy na korekty
+   30°. Przy planowaniu na samej granicy (30°, R_min = 34,6 m z pierwotnych założeń) L1 nie miał rezerwy na korekty
    (rozdz. 9.1).
 3. **Przeszukiwanie:** spirala racetrack od środka strefy (`search_planner` z Etapu 1). Kadr AR0234 przy 50 m AGL
    to 36,0 × 22,5 m, rozstaw pasów 18 m (nakładanie 20%), zdjęcia co 14,4 m (nakładanie 60%). `DO_SET_CAM_TRIGG_DIST`
@@ -159,7 +159,7 @@ Dlaczego nie pętla oczekiwania (`LOITER`) na wynik programu:
 - Komendy DO stojące za NAV wykonują się w chwili **osiągnięcia** tej komendy NAV, więc `DO_SET_SERVO` zaraz po D1
   zwalnia ładunek w D1.
 - Osiągnięcie punktu (`Plane::verify_nav_wp`): odległość ≤ promień akceptacji albo przecięcie prostej prostopadłej
-  do toru w punkcie. **Różnica względem założenia promptu** (duży domyślny promień, ok. 90 m): w ArduPlane 4.8
+  do toru w punkcie. **Różnica względem pierwotnego założenia** (duży domyślny promień, ok. 90 m): w ArduPlane 4.8
   `WP_RADIUS` = 50 m, a param2 = 0 nie oznacza „użyj WP_RADIUS”, tylko `WP_RADIUS × |kąt następnego zakrętu|/90°`.
   Dla E, D1, D2, X na jednej prostej (test jednostkowy) daje to 0 m, więc decyduje wyłącznie przecięcie
   prostopadłej. Jawny promień ≥ 1 m (najmniejsza wartość całkowita) okazał się gorszy: w locie `lot4_misja` tor

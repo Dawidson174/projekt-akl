@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projekt AKL — Etap 3: pokaz lotów</title>
+<style>/*LEAFLET_CSS*/</style>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mut:#667085;--line:#e3e6eb;--acc:#2563eb;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--man:#16a34a;--tent:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#111827;color:#fff;padding:22px 32px}
+header h1{margin:0 0 4px;font-size:24px}
+header .sub{color:#cbd5e1}
+main{max-width:1500px;margin:0 auto;padding:20px 24px 40px}
+h2{font-size:19px;margin:28px 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card .v{font-size:26px;font-weight:700}
+.card .l{color:var(--mut);font-size:13px}
+table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#f1f3f6;font-weight:600;font-size:13px}
+tr:last-child td{border-bottom:none}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.tag.ok{background:#dcfce7;color:#166534}.tag.warn{background:#fef3c7;color:#92400e}.tag.bad{background:#fee2e2;color:#991b1b}
+.tag.v{background:#dcfce7;color:#166534}.tag.f{background:#ffedd5;color:#9a3412}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 11px;cursor:pointer}
+button:hover{border-color:#9aa4b2}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+a{color:var(--acc)}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#player{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:12px}
+#mapwrap{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#map{height:600px}
+#ctl{padding:10px 12px;border-top:1px solid var(--line)}
+#ctl .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ticks{position:relative;height:14px;margin:6px 0 0}
+#ticks i{position:absolute;top:2px;width:3px;height:10px;border-radius:2px;cursor:pointer}
+#slider{width:100%;margin:2px 0 6px}
+#clock{font:600 18px ui-monospace,Consolas,monospace;min-width:150px}
+#side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.box h3{margin:0 0 8px;font-size:14px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px}
+.kv b{font-weight:600}
+#shot img{width:100%;border-radius:6px;display:block}
+#shot .cap{font-size:12px;color:var(--mut);margin-top:4px}
+#log{max-height:240px;overflow:auto;font-size:12.5px}
+#log div{padding:3px 6px;border-left:3px solid transparent;cursor:pointer;color:#98a2b3}
+#log div.past{color:var(--ink)}
+#log div.cur{background:#eef4ff}
+#log div.warn.past{border-left-color:var(--warn)}#log div.ok.past{border-left-color:var(--ok)}#log div.info.past{border-left-color:#94a3b8}
+#log span.t{font-family:ui-monospace,Consolas,monospace;color:var(--mut);margin-right:6px}
+.legend{font-size:12px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.plane{transition:none}
+.leaflet-tooltip.lbl{background:rgba(17,24,39,.85);color:#fff;border:none;font-size:11px;padding:2px 6px;box-shadow:none}
+.leaflet-tooltip.lbl:before{display:none}
+svg.tl text{font-size:12px;fill:#344054}
+.note{color:var(--mut);font-size:13px}
+@media (max-width:1100px){#player{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Projekt AKL — Etap 3: integracja, failsafe, loty w SITL</h1>
+  <div class="sub">Dawid Zieliński, Aleksander Terlikowski, Krzysztof Terebiński · Politechnika Poznańska ·
+  ArduPlane SITL 4.8.0-dev, zdjęcia testowe podawane według pozycji samolotu · <span id="gen"></span></div>
+</header>
+<main>
+  <div class="cards" id="cards"></div>
+
+  <h2>Loty</h2>
+  <table id="flights"></table>
+
+  <h2>Odtwarzacz lotu</h2>
+  <div class="note">Lot odtwarzany z zapisanych logów (ślad 2 Hz, zdarzenia, detekcje). Spacja: start/pauza, strzałki: ±10 s,
+  kliknięcie w dzienniku lub na osi: skok do chwili. Czas: sekundy autopilota od włączenia SITL.</div>
+  <div id="tabs" style="margin-top:10px"></div>
+  <div id="player">
+    <div id="mapwrap">
+      <div id="map"></div>
+      <div id="ctl">
+        <div id="ticks"></div>
+        <input type="range" id="slider" min="0" max="1" step="0.1" value="0">
+        <div class="row">
+          <button id="play">▶ Start</button>
+          <span id="clock">00:00</span>
+          <span class="note">prędkość:</span><span id="speeds"></span>
+          <span class="note" style="margin-left:8px">skocz:</span><span id="jumps"></span>
+          <span class="note" style="margin-left:8px">widok:</span><button id="vzone">strefa</button> <button id="vall">cały lot</button>
+        </div>
+        <div class="legend">
+          <span><i style="background:#ef4444"></i>ślad lotu</span>
+          <span><i style="background:#60a5fa"></i>ogon misji v2 (po decyzji)</span>
+          <span><i style="background:#f97316"></i>ogon zapasowy v1</span>
+          <span><i style="background:#fde047"></i>zdjęcie</span>
+          <span><i style="background:var(--man)"></i>manekin (wizja)</span>
+          <span><i style="background:var(--tent)"></i>namiot (wizja)</span>
+          <span><i style="background:#fff;border:2px solid #111"></i>cel Etapu 1</span>
+          <span><i style="background:#9ca3af"></i>cel z mission_input (dane wejściowe)</span>
+          <span><i style="background:#fff;border:3px solid #dc2626"></i>cel zrzutu (po decyzji)</span>
+          <span><i style="background:#f97316;border-radius:2px"></i>punkt zapasowy</span>
+          <span>★ przewidywane uderzenie ładunku</span>
+        </div>
+      </div>
+    </div>
+    <div id="side">
+      <div class="box"><h3 id="ftitle"></h3><div class="kv" id="tele"></div></div>
+      <div class="box" id="shot"><h3>Ostatnia detekcja</h3><div id="shotin" class="note">jeszcze brak</div></div>
+      <div class="box"><h3>Cele</h3><div id="tgts" class="kv"></div></div>
+      <div class="box"><h3>Dziennik zdarzeń</h3><div id="log"></div></div>
+    </div>
+  </div>
+
+  <h2>Loty awaryjne: od awarii do decyzji</h2>
+  <div class="note">Czas od wejścia w przeszukiwanie (sekundy autopilota; SITL ×4). Misja nigdy nie czekała na wizję dłużej niż termin
+  nadzoru, a oba ładunki zostały zrzucone we wszystkich lotach z awarią wizji.</div>
+  <div class="box" style="margin-top:10px"><svg class="tl" id="tl" width="100%" height="10"></svg></div>
+
+  <h2>Kryteria (ustalone przed lotami)</h2>
+  <table id="crit"></table>
+  <p class="note" id="foot"></p>
+</main>
+<script>/*LEAFLET_JS*/</script>
+<script>
+const D = /*DATA*/null;
+const F = D.flights;
+const $ = id => document.getElementById(id);
+const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0"); };
+const CLS = {mannequin: "manekin", tent: "namiot"};
+const COL = {mannequin: "#16a34a", tent: "#f59e0b"};
+$("gen").textContent = "wygenerowano " + D.generated;
+
+// ---------------------------------------------------------------- podsumowanie
+const nRel = F.reduce((a, f) => a + f.releases.length, 0);
+const nLand = F.filter(f => f.status && f.status.indexOf("lądowanie") >= 0 || f.exit === 0).length;
+const nVis = F.filter(f => f.decision && f.decision.source && Object.values(f.decision.source).some(s => s === "vision")).length;
+const nCrit = F.filter(f => f.crit_ok).length;
+const cards = [[F.length, "lotów w SITL"], [nCrit + " / " + F.length, "lotów: wszystkie kryteria spełnione"],
+  [nRel, "zrzutów ładunku (F10: przerwanie przed zrzutem)"], [nLand + " / " + F.length, "lądowań na pasie"],
+  [Math.max(...F.flatMap(f => f.releases.map(r => r.miss || 0))).toFixed(1) + " m", "największy przewidywany błąd trafienia (kryterium 5 m)"]];
+$("cards").innerHTML = cards.map(c => `<div class="card"><div class="v">${c[0]}</div><div class="l">${c[1]}</div></div>`).join("");
+
+function srcTag(s) { return s === "vision" ? '<span class="tag v">wizja</span>' : s === "fallback" ? '<span class="tag f">zapasowy</span>' : "—"; }
+let h = "<tr><th>lot</th><th>scenariusz</th><th>manekin</th><th>namiot</th><th>błąd trafienia</th><th>wynik</th><th>pliki</th><th></th></tr>";
+for (const f of F) {
+  const s = (f.decision && f.decision.source) || {};
+  const miss = f.releases.length ? f.releases.map(r => (r.miss != null ? r.miss.toFixed(1) : "?") + " m").join(" / ") : "—";
+  const res = f.exit === 0 ? '<span class="tag ok">misja zakończona (kod 0)</span>' : f.exit === 2 ? '<span class="tag warn">przerwana przez failsafe (kod 2)</span>' : '<span class="tag bad">kod ' + f.exit + "</span>";
+  h += `<tr><td><b>${f.name}</b></td><td>${f.title.replace(/^F\d+: /, "")}<div class="note">${f.desc}</div></td><td>${srcTag(s.mannequin)}</td><td>${srcTag(s.tent)}</td>
+  <td>${miss}</td><td>${res} ${f.crit_ok ? '<span class="tag ok">kryteria ✓</span>' : '<span class="tag bad">kryteria ✗</span>'}</td>
+  <td><a href="${f.links["map.html"]}">mapa</a> · <a href="${f.links["integration.md"]}">raport</a></td>
+  <td><button onclick="select('${f.name}');document.getElementById('player').scrollIntoView({behavior:'smooth'})">▶ odtwórz</button></td></tr>`;
+}
+$("flights").innerHTML = h;
+
+h = "<tr><th>lot</th><th>kryteria (najedź, aby zobaczyć wartości)</th></tr>";
+for (const f of F) {
+  const tags = f.criteria.map(c => `<span class="tag ${c.ok === true ? "ok" : c.ok === null ? "" : "bad"}" style="margin:2px 4px 2px 0" title="${String(c.detail).replace(/"/g, "'")}">${c.ok === true ? "✓" : c.ok === null ? "–" : "✗"} ${c.criterion}</span>`).join("");
+  h += `<tr><td><b>${f.name}</b></td><td>${tags}</td></tr>`;
+}
+$("crit").innerHTML = h;
+$("foot").innerHTML = "Źródła danych: katalogi przebiegów <code>etap2/runs/&lt;data&gt;_&lt;lot&gt;/</code> (ślad, zdarzenia, logi programu i wizji, raporty). Strona generowana poleceniem <code>python -m etap3.demo.make_pokaz</code>.";
+
+// ---------------------------------------------------------------- oś czasu lotów awaryjnych
+(function () {
+  const rows = F.filter(f => f.name[0] === "F");
+  const svg = $("tl"), W = 1100, X0 = 210, H = 34;
+  let maxT = 0;
+  const data = rows.map(f => {
+    const s = f.events.find(e => e[1] === "state" && e[2].startsWith("przeszukiwanie"));
+    const t0 = s ? s[0] : f.track[0][0];
+    const pick = (pred) => { const e = f.events.find(pred); return e ? e[0] - t0 : null; };
+    const r = {f, inj: pick(e => e[1] === "inject"), det: pick(e => e[1] === "failsafe"),
+      dec: pick(e => e[1] === "decision"), rel: pick(e => e[1] === "release"),
+      land: pick(e => e[1] === "state" && /na ziemi/.test(e[2]))};
+    maxT = Math.max(maxT, ...Object.values(r).filter(v => typeof v === "number"));
+    return r;
+  });
+  const sx = t => X0 + (W - X0 - 20) * Math.max(0, t) / maxT;
+  let s = `<line x1="${X0}" x2="${W - 20}" y1="${H * data.length + 8}" y2="${H * data.length + 8}" stroke="#cbd5e1"/>`;
+  for (let k = 0; k <= maxT; k += 60) s += `<text x="${sx(k)}" y="${H * data.length + 24}" text-anchor="middle">${k} s</text>`;
+  const M = [["inj", "#d97706", "awaria"], ["det", "#dc2626", "wykrycie"], ["dec", "#2563eb", "decyzja"], ["rel", "#16a34a", "zrzut"], ["land", "#111827", "lądowanie"]];
+  data.forEach((r, i) => {
+    const y = 8 + i * H;
+    s += `<text x="0" y="${y + 15}">${r.f.title}</text><line x1="${sx(0)}" x2="${sx(r.land || maxT)}" y1="${y + 11}" y2="${y + 11}" stroke="#e5e7eb" stroke-width="8" stroke-linecap="round"/>`;
+    for (const [k, c, lab] of M) if (r[k] != null) s += `<circle cx="${sx(r[k])}" cy="${y + 11}" r="6" fill="${c}"><title>${lab}: ${r[k].toFixed(0)} s</title></circle>`;
+  });
+  s += M.map((m, i) => `<circle cx="${X0 + i * 120}" cy="${H * data.length + 44}" r="6" fill="${m[1]}"/><text x="${X0 + i * 120 + 10}" y="${H * data.length + 48}">${m[2]}</text>`).join("");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H * data.length + 60}`);
+  svg.setAttribute("height", H * data.length + 60);
+  svg.innerHTML = s;
+})();
+
+// ---------------------------------------------------------------- odtwarzacz
+const map = L.map("map", {zoomControl: true});
+const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {maxZoom: 20, maxNativeZoom: 19, attribution: "Esri World Imagery"}).addTo(map);
+const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 20, maxNativeZoom: 19, attribution: "© OpenStreetMap"});
+L.control.layers({"satelita": sat, "mapa": osm}).addTo(map);
+let G = L.layerGroup().addTo(map), DYN = L.layerGroup().addTo(map);
+let f = null, T = 0, T0 = 0, T1 = 1, playing = false, speed = 8, flown, plane, photoMk = [], lastLog = -1;
+const SPEEDS = [1, 2, 4, 8, 16, 32, 64];
+$("speeds").innerHTML = SPEEDS.map(s => `<button data-s="${s}">×${s}</button>`).join(" ");
+document.querySelectorAll("#speeds button").forEach(b => b.onclick = () => { speed = +b.dataset.s; marks(); });
+function marks() { document.querySelectorAll("#speeds button").forEach(b => b.classList.toggle("on", +b.dataset.s === speed)); }
+marks();
+$("tabs").innerHTML = F.map(x => `<button data-f="${x.name}">${x.title}</button>`).join("");
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => select(b.dataset.f));
+
+const planeIcon = yaw => L.divIcon({className: "plane", iconSize: [34, 34], iconAnchor: [17, 17],
+  html: `<svg width="34" height="34" viewBox="-17 -17 34 34" style="transform:rotate(${yaw}deg)"><path d="M0,-15 L3,-4 L14,2 L14,5 L3,2 L2,10 L6,13 L6,15 L0,13 L-6,15 L-6,13 L-2,10 L-3,2 L-14,5 L-14,2 L-3,-4 Z" fill="#fff" stroke="#111" stroke-width="1.4"/></svg>`});
+const dot = (ll, c, r, opt) => L.circleMarker(ll, Object.assign({radius: r, color: "#111", weight: 1, fillColor: c, fillOpacity: 1}, opt || {}));
+const sq = (ll, c, tip) => L.marker(ll, {icon: L.divIcon({className: "", iconSize: [14, 14], iconAnchor: [7, 7],
+  html: `<div style="width:14px;height:14px;background:${c};border:2px solid #111;border-radius:2px"></div>`})}).bindTooltip(tip);
+const star = (ll, c, tip) => L.marker(ll, {icon: L.divIcon({className: "", iconSize: [22, 22], iconAnchor: [11, 11],
+  html: `<div style="font-size:22px;line-height:22px;color:${c};text-shadow:0 0 3px #000">★</div>`})}).bindTooltip(tip);
+
+function idxAt(t) { const tr = f.track; let lo = 0, hi = tr.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (tr[m][0] <= t) lo = m; else hi = m - 1; } return lo; }
+function posAt(t) {
+  const tr = f.track, i = idxAt(t), a = tr[i], b = tr[Math.min(i + 1, tr.length - 1)];
+  const u = b[0] > a[0] ? Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))) : 0;
+  let dy = ((b[5] - a[5] + 540) % 360) - 180;
+  return {lat: a[1] + u * (b[1] - a[1]), lon: a[2] + u * (b[2] - a[2]), alt: a[3] + u * (b[3] - a[3]), gs: a[4], yaw: a[5] + u * dy, st: a[6], i};
+}
+
+function select(name) {
+  f = F.find(x => x.name === name);
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.f === name));
+  G.clearLayers(); DYN.clearLayers(); photoMk = []; lastLog = -1;
+  T0 = f.track[0][0]; T1 = f.track[f.track.length - 1][0];
+  const s = $("slider"); s.min = T0; s.max = T1; s.step = 0.1;
+  L.polygon(f.zone, {color: "#fbbf24", weight: 2, fill: false, dashArray: "6 4"}).bindTooltip("strefa przeszukiwania").addTo(G);
+  L.polygon(f.runway, {color: "#e5e7eb", weight: 2, fillOpacity: .15}).bindTooltip("pas startowy").addTo(G);
+  const TAIL = ["drop_approach", "drop_pass", "return", "landing"];
+  const v1t = f.mission_v1.filter(q => TAIL.includes(q[2]));
+  if (v1t.length) L.polyline(v1t.map(q => [q[0], q[1]]), {color: "#f97316", weight: 1.5, dashArray: "5 6", opacity: .9}).bindTooltip("misja v1: ogon zapasowy (zrzut na punkty zapasowe), wgrany od startu").addTo(G);
+  for (const k of ["mannequin", "tent"]) {
+    const it = f.input_targets[k], fb = f.fallback[k], e1 = f.targets && f.targets[k] && f.targets[k].etap1;
+    if (it) dot(it, "#9ca3af", 6).bindTooltip(`${CLS[k]}: współrzędne z mission_input.yaml`).addTo(G);
+    if (fb) sq(fb, "#f97316", `${CLS[k]}: punkt zapasowy`).addTo(G);
+    if (e1) dot([e1.lat, e1.lon], "#fff", 7, {weight: 2.5}).bindTooltip(`${CLS[k]}: cel Etapu 1 (R95 ${e1.r95_m ? e1.r95_m.toFixed(1) : "?"} m)`).addTo(G);
+  }
+  photoMk = f.photos.map(p => {
+    const det = f.dets.find(d => d.frame === p[3]);
+    return {t: p[0], mk: dot([p[1], p[2]], det ? COL[det.cls] : "#fde047", det ? 5 : 2.5, {weight: det ? 1.5 : 0}).bindTooltip(`zdjęcie ${p[3]}: ${p[4]}` + (det ? ` — ${CLS[det.cls]} ${det.conf.toFixed(2)}` : ""))};
+  });
+  flown = L.polyline([], {color: "#ef4444", weight: 3}).addTo(G);
+  plane = L.marker([f.track[0][1], f.track[0][2]], {icon: planeIcon(f.track[0][5]), zIndexOffset: 1000}).addTo(G);
+  map.fitBounds(L.latLngBounds(f.track.map(r => [r[1], r[2]])).pad(0.05));
+  $("ftitle").textContent = f.title + " (" + f.run + ")";
+  $("log").innerHTML = f.events.map((e, i) => `<div class="${e[3]}" data-i="${i}"><span class="t">${fmt(e[0] - T0)}</span>${e[2]}</div>`).join("");
+  document.querySelectorAll("#log div").forEach(d => d.onclick = () => seek(f.events[+d.dataset.i][0] - 0.5));
+  const col = {state: "#94a3b8", inject: "#d97706", failsafe: "#dc2626", decision: "#2563eb", release: "#16a34a", mission: "#2563eb", det: "#22c55e", info: "#94a3b8"};
+  $("ticks").innerHTML = f.events.filter(e => e[1] !== "det" || true).map(e => `<i style="left:${100 * (e[0] - T0) / (T1 - T0)}%;background:${col[e[1]] || "#94a3b8"}" title="${fmt(e[0] - T0)} ${e[2].replace(/"/g, "'")}" data-t="${e[0]}"></i>`).join("");
+  document.querySelectorAll("#ticks i").forEach(x => x.onclick = () => seek(+x.dataset.t - 0.5));
+  const J = [["start", e => e[1] === "state" && /^start/.test(e[2])], ["przeszukiwanie", e => e[1] === "state" && /^przeszukiwanie/.test(e[2])],
+    ["awaria", e => e[1] === "inject" || e[1] === "failsafe"], ["decyzja", e => e[1] === "decision"], ["zrzut", e => e[1] === "release"],
+    ["lądowanie", e => e[1] === "state" && /^(lądowanie|przerwanie)/.test(e[2])]];
+  $("jumps").innerHTML = J.map(([n, p]) => { const e = f.events.find(p); return e ? `<button data-t="${e[0]}">${n}</button>` : ""; }).join(" ");
+  document.querySelectorAll("#jumps button").forEach(b => b.onclick = () => seek(+b.dataset.t - 3));
+  seek(T0); setPlay(false);
+}
+
+function seek(t) { T = Math.min(T1, Math.max(T0, t)); render(true); }
+function setPlay(p) { playing = p; $("play").textContent = p ? "❚❚ Pauza" : "▶ Start"; if (p && T >= T1) T = T0; }
+$("play").onclick = () => setPlay(!playing);
+$("vzone").onclick = () => map.fitBounds(L.latLngBounds(f.zone).pad(0.6));
+$("vall").onclick = () => map.fitBounds(L.latLngBounds(f.track.map(r => [r[1], r[2]])).pad(0.05));
+$("slider").oninput = e => seek(+e.target.value);
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type !== "range") return;
+  if (e.code === "Space") { setPlay(!playing); e.preventDefault(); }
+  if (e.code === "ArrowRight") seek(T + 10); if (e.code === "ArrowLeft") seek(T - 10);
+});
+
+function render(full) {
+  const p = posAt(T);
+  plane.setLatLng([p.lat, p.lon]); plane.setIcon(planeIcon(p.yaw));
+  const pts = f.track.slice(0, p.i + 1).map(r => [r[1], r[2]]); pts.push([p.lat, p.lon]); flown.setLatLngs(pts);
+  for (const m of photoMk) { const on = m.t <= T; if (on && !G.hasLayer(m.mk)) m.mk.addTo(G); if (!on && G.hasLayer(m.mk)) G.removeLayer(m.mk); }
+  DYN.clearLayers();
+  const dec = f.events.find(e => e[1] === "decision");
+  const v2t = f.mission_v2.filter(q => ["drop_approach", "drop_pass", "return", "landing"].includes(q[2]));
+  if (v2t.length && dec && T >= dec[0]) L.polyline(v2t.map(q => [q[0], q[1]]), {color: "#60a5fa", weight: 3, opacity: .95}).bindTooltip("misja v2: ogon na cele z decyzji nadzoru").addTo(DYN);
+  if (dec && T >= dec[0] && f.decision && f.decision.drop_targets) for (const k in f.decision.drop_targets) {
+    const q = f.decision.drop_targets[k], src = f.decision.source[k];
+    L.circleMarker(q, {radius: 14, color: src === "vision" ? COL[k] : "#f97316", weight: 3, fill: false, dashArray: src === "vision" ? null : "4 3"})
+      .bindTooltip(`CEL ZRZUTU — ${CLS[k]}: ${src === "vision" ? "z wizji" : "punkt zapasowy"}`, {permanent: true, direction: "right", className: "lbl"}).addTo(DYN);
+  }
+  let res = null; for (const r of f.results) if (r[0] <= T) res = r;
+  if (res) for (const k in res[1]) { const v = res[1][k];
+    L.circle([v[0], v[1]], {radius: v[2], color: COL[k], weight: 2, fillOpacity: .15}).bindTooltip(`${CLS[k]} z wizji: R95 ${v[2]} m, ${v[3]} obs., pewność ${v[4]}`).addTo(DYN);
+    dot([v[0], v[1]], COL[k], 6, {weight: 2}).addTo(DYN); }
+  for (const r of f.releases) if (r.t != null && T >= r.t) {
+    L.polyline([[r.lat, r.lon], r.impact], {color: "#fff", weight: 1.5, dashArray: "3 3"}).addTo(DYN);
+    dot([r.lat, r.lon], "#111", 4).bindTooltip(`zwolnienie ${r.payload}`).addTo(DYN);
+    if (r.impact[0]) star(r.impact, COL[r.target] || "#fff", `ładunek ${r.payload} → ${CLS[r.target] || r.target} (${r.source}): przewidywany błąd ${r.miss} m`).addTo(DYN);
+  }
+  $("slider").value = T; $("clock").textContent = fmt(T - T0) + " / " + fmt(T1 - T0);
+  const nPh = f.photos.filter(q => q[0] <= T).length, nDet = f.dets.filter(d => d.t_photo <= T).length;
+  $("tele").innerHTML = [["stan", p.st], ["wysokość", p.alt.toFixed(0) + " m nad startem"], ["prędkość", p.gs.toFixed(1) + " m/s"],
+    ["kurs", ((p.yaw + 360) % 360).toFixed(0) + "°"], ["zdjęcia", nPh + (f.camera ? " / " + f.camera.frames_photo : "")], ["detekcje", nDet],
+    ["awarie", f.faults || "brak"]].map(r => `<b>${r[0]}</b><span>${r[1]}</span>`).join("");
+  let d = null; for (const x of f.dets) if (x.t_photo <= T) d = x;
+  $("shotin").innerHTML = d ? ((D.imgs[d.img] ? `<img src="${D.imgs[d.img]}">` : "") + `<div class="cap">${CLS[d.cls]} · pewność ${d.conf.toFixed(2)} · ${d.file} · t ${fmt(d.t_photo - T0)}</div>`) : "jeszcze brak";
+  const tg = f.targets || {}; let th = "";
+  for (const k of ["mannequin", "tent"]) { const r = tg[k] || {}; const src = dec && T >= dec[0] ? srcTag(r.source) : '<span class="tag">czeka</span>';
+    th += `<b>${CLS[k]}</b><span>${src} ${r.vision_vs_etap1_m != null ? "wizja " + r.vision_vs_etap1_m.toFixed(1) + " m od Etapu 1" : ""}${r.vision_vs_mission_input_m != null ? ", " + r.vision_vs_mission_input_m.toFixed(0) + " m od mission_input" : ""}</span>`; }
+  $("tgts").innerHTML = th;
+  let li = -1; f.events.forEach((e, i) => { if (e[0] <= T) li = i; });
+  if (li !== lastLog || full) {
+    document.querySelectorAll("#log div").forEach((el, i) => { el.classList.toggle("past", i <= li); el.classList.toggle("cur", i === li); });
+    const cur = document.querySelector("#log div.cur"); if (cur) cur.scrollIntoView({block: "nearest"});
+    lastLog = li;
+  }
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = (now - last) / 1000; last = now;
+  if (playing && f) { T += dt * speed; if (T >= T1) { T = T1; setPlay(false); } render(false); }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+select(F[0].name);
+</script>
+</body>
+</html>

@@ -97,7 +97,7 @@ def test_agl_50_over_zone_and_targets(built):
     cfg, w, b, v1, v2 = built
     for m in (v1, v2):
         nav = [x for x in m.items if x.is_nav and x.phase in ("climb", "transit", "search")]
-        thr = cfg["terrain"]["correction_threshold_m"]          # korekta dopiero powyżej progu (prompt: > 1 m)
+        thr = cfg["terrain"]["correction_threshold_m"]          # korekta dopiero powyżej progu (założenie: > 1 m)
         assert all(abs(x.agl - 50.0) <= thr + 0.02 for x in nav), "50 m AGL na przelocie i przeszukiwaniu"
         assert all(abs(x.agl - 50.0) < 0.02 for x in nav if x.alt_corr), "po korekcie dokładnie 50 m AGL"
         assert any(abs(x.alt_corr) > 1.0 for x in nav), "teren nachylony: korekta wysokości musi wystąpić"
