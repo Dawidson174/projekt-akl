@@ -56,6 +56,7 @@ class VisionTargets:
         self.search_started = False
         self.clock0 = None            # (time.time(), t_boot_s) na początku SEARCH - stosunek czasu autopilota
         self.start_state = cfg3["camera"].get("start_state", "SEARCH")
+        self.test_scenario = cfg3.get("test_scenario")   # wariant konfiguracji testu (np. F9), bez wstrzykiwania
         self.ended = None                         # stan programu misji, w którym przeszukiwanie przerwano przed decyzją
         self.res = {"t": [], "cpu_pct": [], "rss_mb": []}     # zasoby procesu wizji w locie (profilowanie, karta rozdz. 6)
         self._res_last = 0.0
@@ -225,7 +226,10 @@ class VisionTargets:
                 row["source"] = self.decision.source[k]
                 row["drop_target"] = list(self.decision.drop_targets[k])
             comp[k] = row
-        s = {"dataset": self.dataset.name, "faults": self.inj.cfg.describe(), "camera": self.camera.summary(),
+        faults = self.inj.cfg.describe()
+        if self.test_scenario:
+            faults = self.test_scenario if faults == "brak" else f"{faults}; {self.test_scenario}"
+        s = {"dataset": self.dataset.name, "faults": faults, "camera": self.camera.summary(),
              "vision_status": None if st is None else vars(st), "worker": {
                  "sent": getattr(self.client, "sent", 0), "dropped_queue": getattr(self.client, "dropped", 0),
                  "results": getattr(self.client, "n_results", 0), "error": getattr(self.client, "error", None),
@@ -240,7 +244,7 @@ class VisionTargets:
                  for r in runner.result.get("releases", runner.drop.releases if runner.drop else [])],
              "exit": runner.result.get("exit"), "final_state": runner.state,
              "mission_failsafe": [f.get("type") for f in runner.result.get("failsafe", [])],
-             "ended_before_decision": self.ended, "injected": self.inj.cfg.active}
+             "ended_before_decision": self.ended, "injected": self.inj.cfg.active or bool(self.test_scenario)}
         s["criteria"] = criteria(self.c, s)
         return s
 

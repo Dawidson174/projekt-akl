@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Wszystkie loty Etapu 3 po kolei (każdy z osobnym SITL): I1, F1, F5, F7, F8, F10, I2.
+# Wszystkie loty Etapu 3 po kolei (każdy z osobnym SITL): I1, F1-F10, I2.
 #   etap3/run_flights.sh [--speedup N] [--only "I1 F7"] [--dry-run]
 # Wyniki: etap2/runs/<data>_<lot>/ (report.md, integration.md, etap2.log, vision.log); podsumowanie na końcu.
 # Zgodny z bash 3.2 (macOS).
@@ -21,9 +21,14 @@ done
 # nazwa | przelot | flagi
 FLIGHTS="I1|zdjecia2|
 F1|zdjecia2|--inject-no-frames-s 0
+F2|zdjecia2|--inject-corrupt-frames truncated
+F3|zdjecia2|--inject-stream-hang-s 0
+F4|zdjecia2|--inject-corrupt-frames black
 F5|zdjecia2|--inject-detector-hang-s 0
+F6|zdjecia2|--inject-detector-crash-s 0 --inject-crash-mode exit
 F7|zdjecia2|--inject-drop-class tent
 F8|zdjecia2|--inject-drop-class all
+F9|zdjecia2|--etap3-config etap3/variants/f9_niewiarygodne.yaml
 F10|zdjecia2|--inject-battery-fail-s 40
 I2|zdjecia3|"
 

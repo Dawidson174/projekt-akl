@@ -1,0 +1,43 @@
+# Wariant testowy lotu F9 (niewiarygodne dane, karta 4.1): jak etap3/config.yaml, ale max_r95_m = 2 m.
+# Etap 3: integracja wizji z misją. Konfiguracja Etapu 1 (detektor, kamera, geolokalizacja, łączenie) i Etapu 2
+# (misja, SITL) zostaje w etap1/config.yaml i etap2/config.yaml; tu tylko to, co nowe.
+
+test_scenario: "F9: niewiarygodne dane (max_r95_m = 2 m)"   # raport: przebieg testowy jak z awarią
+
+paths:
+  etap1_config: ../../etap1/config.yaml
+  datasets_root: ../..                  # katalog z zdjecia2/, zdjecia3/ (dane od prowadzącego, poza repo)
+  reference_targets: ../../etap1/results/{dataset}/targets.json   # cele Etapu 1 (referencja kryterium I1)
+
+camera:
+  period_s: 1.0                      # okres klatek w sekundach czasu autopilota (zdjęcia przelotów co ~1 s)
+  replay_max_dist_m: 30.0            # zdjęcie podawane, gdy jego pozycja jest najdalej tyle od samolotu w SITL
+                                     # (~2 s lotu przy 14 m/s; kadr przy 50 m AGL ma ok. 56 x 35 m)
+  each_photo_once: true              # każde zdjęcie najwyżej raz (jak prawdziwa kamera: nowy kadr, nowe zdjęcie)
+  start_state: SEARCH                # klatki tylko w fazie przeszukiwania
+
+vision:
+  start_timeout_s: 120.0             # [s rzeczywiste] wczytanie modelu w procesie wizji
+  heartbeat_period_s: 0.5            # heartbeat co <= 1 s (karta: nadzór procesu)
+  queue_max: 32                      # kolejka klatek do procesu wizji
+  result_every_frames: 1             # wynik (cele) po każdej klatce z detekcją
+
+supervisor:                          # uzasadnienia: docs/rozdzialy/failsafe.md, rozdz. 4
+  frame_timeout_s: 10.0
+  heartbeat_timeout_s: 5.0
+  kill_timeout_s: 2.0
+  decision_max_wait_s: 10.0
+  update_min_time_left_s: 6.0
+  plan_margin_s: 4.0
+  min_conf: 0.5
+  max_r95_m: 2.0                    # WARIANT TESTOWY F9: cele z wizji (R95 ok. 5 m) uznane za niewiarygodne
+  min_obs: 2
+  zone_margin_m: 15.0
+  use_result_after_failure: true
+
+criteria:                            # kryteria lotu zintegrowanego, ustalone przed lotami (bez cichych wyjątków)
+  mission_success: true              # kod 0 programu misji (start, zrzut, lądowanie na pasie)
+  vision_both_targets: true          # oba cele z wizji (lot bez wstrzykniętej awarii)
+  ref_tolerance_extra_m: 2.0         # cel z wizji <= R95 + 2 m od celu Etapu 1 (ta sama klasa)
+  predicted_miss_max_m: 5.0          # przewidywany błąd trafienia każdego ładunku
+  decision_before_search_end: true   # decyzja nadzoru przed końcem przeszukiwania

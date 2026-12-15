@@ -320,3 +320,22 @@ def test_finalize_report_uses_stage2_release_assessment(tmp_path):
     assert crit["przewidywany błąd trafienia <= 5 m"]["ok"] is True
     assert "0.3 m" in crit["przewidywany błąd trafienia <= 5 m"]["detail"]
     assert "NIESPEŁNIONE" not in (tmp_path / "integration.md").read_text(encoding="utf-8")
+
+
+def test_test_scenario_config_counts_as_injected(tmp_path):
+    cfg3 = load_config(ROOT / "etap3/variants/f9_niewiarygodne.yaml")
+    assert cfg3["supervisor"]["max_r95_m"] == 2.0 and cfg3["test_scenario"].startswith("F9")
+    vt = VisionTargets(cfg3, make_dataset(tmp_path), FaultConfig(),
+                       worker_factory=lambda a, c: FakeClient(a, c))
+    r = FakeRunner(tmp_path)
+    r.provider = vt
+    vt.start(r)
+    r.state = "SEARCH"
+    for _ in range(3):
+        r.step()
+    r.state = "DROP_UPDATE"
+    d = vt.decide(r)
+    assert d.source == {"mannequin": "fallback", "tent": "fallback"}       # R95 ok. 5 m > 2 m
+    s = vt.finish(r)
+    crit = {c["criterion"]: c["ok"] for c in s["criteria"]}
+    assert crit["oba cele z wizji"] is None and s["faults"].startswith("F9")
