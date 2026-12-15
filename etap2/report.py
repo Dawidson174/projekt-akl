@@ -573,10 +573,29 @@ def map_html(out: Path, world, meta, mission, track, rels, landing, diag=None):
     folium.Polygon(rw + [rw[0]], color="white", weight=3, fill=True, fill_opacity=0.15, tooltip="Pas startowy i lądowisko").add_to(G("runway", "Pas"))
     folium.Polygon(zone, color="yellow", weight=3, fill=True, fill_opacity=0.05, tooltip="Strefa przeszukiwania").add_to(G("zone", "Strefa"))
     inp = meta.get("input")
-    ft = G("targets", "Cele")
+    # cele, na które misja faktycznie zrzucała (ogon wykonanej misji): w Etapie 3 z wizji albo punkty zapasowe
+    srcs = {r["target"]: r.get("source", "") for r in mission["info"].get("releases", [])}
+    input_used = bool(srcs) and all("mission_input" in v for v in srcs.values())
+    ft = G("targets", "Cele z mission_input.yaml")
     for k, p in world.inp["targets"].items():
-        folium.Marker(list(p), icon=folium.Icon(color="red" if k == "mannequin" else "blue", icon="screenshot"),
-                      tooltip=f"CEL {CLASS_PL[k]}: {p[0]:.7f}, {p[1]:.7f}").add_to(ft)
+        if input_used:
+            folium.Marker(list(p), icon=folium.Icon(color="red" if k == "mannequin" else "blue", icon="screenshot"),
+                          tooltip=f"CEL {CLASS_PL[k]}: {p[0]:.7f}, {p[1]:.7f}").add_to(ft)
+        else:   # dane wejściowe nieużyte do zrzutu (cele z wizji / punkty zapasowe)
+            folium.CircleMarker(list(p), radius=7, color="white", weight=2, fill=True, fill_color="gray", fill_opacity=0.8,
+                                tooltip=f"{CLASS_PL[k]}: współrzędne z mission_input.yaml (dane wejściowe; zrzut w tym "
+                                        f"locie na {srcs.get(k, '?')})").add_to(ft)
+    if not input_used and srcs:
+        fz = G("drop_targets", "Cele zrzutu")
+        for r in mission["info"]["releases"]:
+            if r.get("target_lat") is None:
+                continue
+            vis = "wizj" in r.get("source", "")
+            folium.Marker([r["target_lat"], r["target_lon"]],
+                          icon=folium.Icon(color=("red" if r["target"] == "mannequin" else "blue") if vis else "orange",
+                                           icon="screenshot"),
+                          tooltip=f"CEL ZRZUTU {CLASS_PL[r['target']]}: {r.get('source')} "
+                                  f"({r['target_lat']:.7f}, {r['target_lon']:.7f})").add_to(fz)
     ff = G("fallback", "Punkty zapasowe")
     for k, p in world.inp["fallback_targets"].items():
         folium.CircleMarker(list(p), radius=6, color="orange", fill=False, tooltip=f"Punkt zapasowy ({CLASS_PL[k]})").add_to(ff)
@@ -602,8 +621,8 @@ def map_html(out: Path, world, meta, mission, track, rels, landing, diag=None):
                             tooltip=f"Zwolnienie {r['payload']} rzeczywiste: {r.get('along_err_m', 0):+.2f} m wzdłuż / "
                                     f"{r.get('cross_err_m', 0):+.2f} m w poprzek").add_to(fd)
         if "impact_lat" in r:
-            folium.PolyLine([[r["lat"], r["lon"]], [r["impact_lat"], r["impact_lon"]]], color="orange", weight=2).add_to(fi)
-            folium.CircleMarker([r["impact_lat"], r["impact_lon"]], radius=5, color="orange", fill=True,
+            folium.PolyLine([[r["lat"], r["lon"]], [r["impact_lat"], r["impact_lon"]]], color="magenta", weight=2).add_to(fi)
+            folium.CircleMarker([r["impact_lat"], r["impact_lon"]], radius=5, color="magenta", fill=True,
                                 tooltip=f"Przewidywane uderzenie {r['payload']}: {r['impact_miss_m']:.2f} m od celu").add_to(fi)
     if diag and diag.get("_outlines_latlon"):
         fh = G("holes", "Dziury w pokryciu")
@@ -619,18 +638,23 @@ def map_html(out: Path, world, meta, mission, track, rels, landing, diag=None):
                       tooltip=f"Zatrzymanie: {s['to_runway_end_m']:.1f} m przed końcem pasa").add_to(fl)
     legend = [("runway", "pas startowy i lądowisko", "line", "white", "solid", 3),
               ("zone", "strefa przeszukiwania", "line", "yellow", "solid", 3),
-              ("targets", "cele (mission_input.yaml)", "dot", "crimson", "", 0),
+              ("targets", "cele (mission_input.yaml)" if input_used else "cele z mission_input.yaml (dane wejściowe, "
+               "nieużyte do zrzutu)", "dot", "crimson" if input_used else "gray", "", 0),
               ("fallback", "punkty zapasowe (failsafe)", "ring", "orange", "", 0),
               ("plan", "plan misji (punkty NAV)", "line", "deepskyblue", "dashed", 2),
               ("track", "rzeczywisty ślad lotu (SITL)", "line", "lime", "solid", 3),
               ("drops", "punkty zwolnienia: plan / rzeczywiste", "dot", "green", "", 0),
-              ("impacts", "przewidywane uderzenia", "line", "orange", "solid", 2),
+              ("impacts", "przewidywane uderzenia", "line", "magenta", "solid", 2),
               ("landing", "przyziemienie i zatrzymanie", "dot", "purple", "", 0)]
+    if "drop_targets" in groups:
+        legend.insert(3, ("drop_targets", "cele zrzutu: z wizji (czerwony/niebieski) / punkt zapasowy (pomarańczowy)",
+                          "dot", "red", "", 0))
     if "holes" in groups:
         legend.insert(2, ("holes", f"dziury w pokryciu ({diag['holes_m2']:.0f} m², {100 - diag['coverage_pct']:.2f}% strefy)",
                           "dot", "red", "", 0))
     folium.LayerControl(collapsed=True).add_to(m)
-    title = f"Etap 2 - lot SITL {out.parent.name}"
+    title = (f"Etap 3 - lot zintegrowany SITL {out.parent.name}" if (meta.get("result") or {}).get("vision")
+             else f"Etap 2 - lot SITL {out.parent.name}")
     viz.add_toggle_legend(m, groups, legend, f"<b>{title}</b>")     # wspólna legenda z Etapu 1
     m.save(str(out))
     log.info(f"Mapa: {out}")
