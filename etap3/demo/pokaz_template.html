@@ -55,6 +55,8 @@ a{color:var(--acc)}
 .legend{font-size:12px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 .plane{transition:none}
+.leaflet-tooltip.lbl{background:rgba(17,24,39,.85);color:#fff;border:none;font-size:11px;padding:2px 6px;box-shadow:none}
+.leaflet-tooltip.lbl:before{display:none}
 svg.tl text{font-size:12px;fill:#344054}
 .note{color:var(--mut);font-size:13px}
 @media (max-width:1100px){#player{grid-template-columns:1fr}}
@@ -97,7 +99,8 @@ svg.tl text{font-size:12px;fill:#344054}
           <span><i style="background:var(--man)"></i>manekin (wizja)</span>
           <span><i style="background:var(--tent)"></i>namiot (wizja)</span>
           <span><i style="background:#fff;border:2px solid #111"></i>cel Etapu 1</span>
-          <span><i style="background:#9ca3af"></i>cel z mission_input</span>
+          <span><i style="background:#9ca3af"></i>cel z mission_input (dane wejściowe)</span>
+          <span><i style="background:#fff;border:3px solid #dc2626"></i>cel zrzutu (po decyzji)</span>
           <span><i style="background:#f97316;border-radius:2px"></i>punkt zapasowy</span>
           <span>★ przewidywane uderzenie ładunku</span>
         </div>
@@ -282,6 +285,11 @@ function render(full) {
   const dec = f.events.find(e => e[1] === "decision");
   const v2t = f.mission_v2.filter(q => ["drop_approach", "drop_pass", "return", "landing"].includes(q[2]));
   if (v2t.length && dec && T >= dec[0]) L.polyline(v2t.map(q => [q[0], q[1]]), {color: "#60a5fa", weight: 3, opacity: .95}).bindTooltip("misja v2: ogon na cele z decyzji nadzoru").addTo(DYN);
+  if (dec && T >= dec[0] && f.decision && f.decision.drop_targets) for (const k in f.decision.drop_targets) {
+    const q = f.decision.drop_targets[k], src = f.decision.source[k];
+    L.circleMarker(q, {radius: 14, color: src === "vision" ? COL[k] : "#f97316", weight: 3, fill: false, dashArray: src === "vision" ? null : "4 3"})
+      .bindTooltip(`CEL ZRZUTU — ${CLS[k]}: ${src === "vision" ? "z wizji" : "punkt zapasowy"}`, {permanent: true, direction: "right", className: "lbl"}).addTo(DYN);
+  }
   let res = null; for (const r of f.results) if (r[0] <= T) res = r;
   if (res) for (const k in res[1]) { const v = res[1][k];
     L.circle([v[0], v[1]], {radius: v[2], color: COL[k], weight: 2, fillOpacity: .15}).bindTooltip(`${CLS[k]} z wizji: R95 ${v[2]} m, ${v[3]} obs., pewność ${v[4]}`).addTo(DYN);
