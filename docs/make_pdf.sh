@@ -33,6 +33,23 @@ awk '
   mm && /^```/ {mm=0; next}
   mm {next}
   {print}' "$IN" > "$TMP/in.md"
+# dokumentacja końcowa: rozdziały szczegółowe jako załączniki (w Markdown są osobnymi plikami z odnośnikami)
+if [ "$(basename "$IN")" = "dokumentacja_etap3.md" ]; then
+  L=A
+  for ch in integracja failsafe; do
+    f="$(dirname "$IN")/rozdzialy/$ch.md"
+    [ -f "$f" ] || continue
+    printf '\n\n' >> "$TMP/in.md"
+    awk -v L="$L" '
+      {sub(/\r$/, "")}
+      /^!\[/ {next}                                   # diagram jest już w rozdz. 1
+      /^# / {sub(/^# /, ""); print "## Załącznik " L ". " $0; next}
+      /^## [0-9]+\. / {sub(/^## /, ""); print "### " L "." $0; next}
+      /^### / {print "#" $0; next}
+      {print}' "$f" >> "$TMP/in.md"
+    L=B
+  done
+fi
 # tabele: tekst w komórkach do lewej, cienkie linie między wierszami, łamanie między stronami (pandoc opakowuje
 # tabelę w figure, domyślnie niełamliwą: długa tabela przechodzi w całości na następną stronę, zostawiając pustą,
 # a dłuższa niż strona nachodzi na stopkę); nagłówek tabeli powtarzany na kolejnych stronach; obrazki węższe

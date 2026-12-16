@@ -77,7 +77,7 @@ etap3/run_flights.sh --speedup 4                                            # I1
 python -m etap3.check_system                                                # kontrola środowiska
 ```
 Bez `targets_provider` program misji działa dokładnie jak w Etapie 2. Środowisko na Windows: WSL2 + Ubuntu 24.04
-(`etap3/wsl/setup_wsl.ps1`), na macOS/Linux bez zmian. Szczegóły: [rozdział „Integracja”](rozdzialy/integracja.md).
+(`etap3/wsl/setup_wsl.ps1`), na macOS/Linux bez zmian. Szczegóły: [rozdział „Integracja”](rozdzialy/integracja.md) (w PDF: załącznik A).
 
 ## 2. Modele i uzasadnienia
 
@@ -203,7 +203,7 @@ wizji jest zatrzymywany.
 **Lot I1** (`zdjecia2`, ×4, `etap2/runs/20261214_221530_I1`): oba cele z wizji — manekin 0,5 m, namiot 0,1 m od celów
 Etapu 1 (R95 5,5 i 5,0 m); decyzja 26 s autopilota przed końcem przeszukiwania bez czekania; przewidywany błąd
 trafienia 0,5 i 1,5 m; lądowanie na pasie, misja 559 s czasu autopilota. Wszystkie kryteria spełnione (rozdz. 9.2).
-Szczegóły: [rozdział „Integracja”](rozdzialy/integracja.md).
+Szczegóły: [rozdział „Integracja”](rozdzialy/integracja.md) (w PDF: załącznik A).
 
 ## 5. Procedury awaryjne
 
@@ -225,7 +225,7 @@ w nieskończoność.
 | utrata łącza programu z autopilotem (Etap 2) | brak HEARTBEAT > 3 s | ponowne łączenie; autopilot kończy misję sam (ogon v1) | misja zawsze kompletna | SITL Etapu 2: zrzut na punkty zapasowe, lądowanie |
 
 Reguły, progi z uzasadnieniem, wstrzykiwanie awarii (`--inject-*`, `etap3/faults.py`) i testy jednostkowe:
-[rozdział „Procedury awaryjne wizji”](rozdzialy/failsafe.md). Wyniki lotów F1–F10 z czasami wykrycia i decyzji:
+[rozdział „Procedury awaryjne wizji”](rozdzialy/failsafe.md) (w PDF: załącznik B). Wyniki lotów F1–F10 z czasami wykrycia i decyzji:
 [`etap3/results/FAILSAFE.md`](../etap3/results/FAILSAFE.md) i rozdz. 9.3.
 
 Wyniki testów failsafe Etapu 2 w SITL: [opis Etapu 2, rozdz. 6](../etap2/docs/opis_etap2.md#6-failsafe).
