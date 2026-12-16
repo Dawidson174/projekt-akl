@@ -60,6 +60,11 @@ a{color:var(--acc)}
 svg.tl text{font-size:12px;fill:#344054}
 .note{color:var(--mut);font-size:13px}
 @media (max-width:1100px){#player{grid-template-columns:1fr}}
+#modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:5000;align-items:center;justify-content:center}
+#modalcard{background:#fff;border-radius:12px;max-width:1000px;width:92vw;max-height:88vh;overflow:auto;padding:20px 24px;position:relative}
+#modalx{position:sticky;top:0;float:right}
+#modalbody table{margin:8px 0 14px;font-size:13px}
+#modalbody h2,#modalbody h3{margin:16px 0 6px}
 </style>
 </head>
 <body>
@@ -123,6 +128,9 @@ svg.tl text{font-size:12px;fill:#344054}
   <table id="crit"></table>
   <p class="note" id="foot"></p>
 </main>
+<div id="modal" onclick="if(event.target.id==='modal')this.style.display='none'">
+  <div id="modalcard"><button id="modalx" onclick="document.getElementById('modal').style.display='none'">✕ zamknij</button><div id="modalbody"></div></div>
+</div>
 <script>/*LEAFLET_JS*/</script>
 <script>
 const D = /*DATA*/null;
@@ -151,10 +159,27 @@ for (const f of F) {
   const res = f.exit === 0 ? '<span class="tag ok">misja zakończona (kod 0)</span>' : f.exit === 2 ? '<span class="tag warn">przerwana przez failsafe (kod 2)</span>' : '<span class="tag bad">kod ' + f.exit + "</span>";
   h += `<tr><td><b>${f.name}</b></td><td>${f.title.replace(/^F\d+: /, "")}<div class="note">${f.desc}</div></td><td>${srcTag(s.mannequin)}</td><td>${srcTag(s.tent)}</td>
   <td>${miss}</td><td>${res} ${f.crit_ok ? '<span class="tag ok">kryteria ✓</span>' : '<span class="tag bad">kryteria ✗</span>'}</td>
-  <td><a href="${f.links["map.html"]}">mapa</a> · <a href="${f.links["integration.md"]}">raport</a></td>
+  <td><button onclick="openMap('${f.name}')" ${f.map_html ? "" : "disabled"}>mapa</button> <button onclick="openReport('${f.name}')" ${f.report_html ? "" : "disabled"}>raport</button></td>
   <td><button onclick="select('${f.name}');document.getElementById('player').scrollIntoView({behavior:'smooth'})">▶ odtwórz</button></td></tr>`;
 }
 $("flights").innerHTML = h;
+function openMap(name) {   // mapa lotu (folium) wbudowana w stronę: w okienku, opcjonalnie w nowej karcie
+  const x = F.find(q => q.name === name);
+  $("modalbody").innerHTML = `<h2 style="margin-top:0">Mapa: ${x.title} (${x.run})</h2>
+    <button onclick="mapTab('${name}')">otwórz w nowej karcie</button>
+    <iframe id="mapframe" style="width:100%;height:70vh;border:1px solid #e3e6eb;border-radius:8px;margin-top:8px"></iframe>`;
+  $("mapframe").srcdoc = x.map_html;
+  $("modal").style.display = "flex";
+}
+function mapTab(name) {
+  const x = F.find(q => q.name === name);
+  window.open(URL.createObjectURL(new Blob([x.map_html], {type: "text/html"})), "_blank");
+}
+function openReport(name) {
+  const x = F.find(q => q.name === name);
+  $("modalbody").innerHTML = `<h2 style="margin-top:0">${x.title} (${x.run})</h2>` + x.report_html;
+  $("modal").style.display = "flex";
+}
 
 h = "<tr><th>lot</th><th>kryteria (najedź, aby zobaczyć wartości)</th></tr>";
 for (const f of F) {
@@ -271,6 +296,7 @@ $("vzone").onclick = () => map.fitBounds(L.latLngBounds(f.zone).pad(0.6));
 $("vall").onclick = () => map.fitBounds(L.latLngBounds(f.track.map(r => [r[1], r[2]])).pad(0.05));
 $("slider").oninput = e => seek(+e.target.value);
 document.addEventListener("keydown", e => {
+  if (e.code === "Escape") $("modal").style.display = "none";
   if (e.target.tagName === "INPUT" && e.target.type !== "range") return;
   if (e.code === "Space") { setPlay(!playing); e.preventDefault(); }
   if (e.code === "ArrowRight") seek(T + 10); if (e.code === "ArrowLeft") seek(T - 10);

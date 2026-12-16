@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import html
 import bisect
 import csv
 import io
@@ -74,6 +75,57 @@ class Clock:
     def _rate(self, i):
         i = max(0, min(i, len(self.u) - 2))
         return (self.t[i + 1] - self.t[i]) / max(self.u[i + 1] - self.u[i], 1e-6)
+
+
+def _inline(t: str) -> str:
+    t = html.escape(t, quote=False)
+    t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
+    return re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", t)
+
+
+def md_to_html(md: str) -> str:
+    """Prosty Markdown -> HTML dla raportu integration.md: nagłówki, tabele, listy, akapity."""
+    out, para, lines, i = [], [], md.splitlines(), 0
+
+    def flush():
+        if para:
+            out.append("<p>" + " ".join(_inline(x) for x in para) + "</p>")
+            para.clear()
+    while i < len(lines):
+        ln = lines[i].rstrip()
+        if ln.startswith("|"):
+            flush()
+            rows = []
+            while i < len(lines) and lines[i].startswith("|"):
+                cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+                if not all(re.fullmatch(r":?-+:?", c) for c in cells if c):
+                    rows.append(cells)
+                i += 1
+            if rows:
+                h = "".join(f"<th>{_inline(c)}</th>" for c in rows[0])
+                b = "".join("<tr>" + "".join(f"<td>{_inline(c)}</td>" for c in r) + "</tr>" for r in rows[1:])
+                out.append(f"<table><tr>{h}</tr>{b}</table>")
+            continue
+        m = re.match(r"(#{1,4}) (.*)", ln)
+        if m:
+            flush()
+            n = len(m.group(1)) + 1
+            out.append(f"<h{n}>{_inline(m.group(2))}</h{n}>")
+        elif ln.startswith("- "):
+            flush()
+            items = []
+            while i < len(lines) and lines[i].startswith("- "):
+                items.append(f"<li>{_inline(lines[i][2:])}</li>")
+                i += 1
+            out.append("<ul>" + "".join(items) + "</ul>")
+            continue
+        elif not ln.strip():
+            flush()
+        else:
+            para.append(ln)
+        i += 1
+    flush()
+    return "\n".join(out)
 
 
 def latest_runs(runs_dir: Path) -> dict:
@@ -229,7 +281,10 @@ def load_flight(name: str, d: Path, crops_cache: dict) -> dict:
         "releases": rel, "mission_v1": nav("mission_v1.json"), "mission_v2": nav("mission_v2.json"),
         "zone": inp["search_zone"], "runway": inp["runway"], "fallback": inp["fallback_targets"],
         "input_targets": inp["targets"],
-        "links": {k: f"../../etap2/runs/{d.name}/{k}" for k in ("map.html", "report.md", "integration.md")},
+        # mapa i raport w pliku strony: działa też jako pojedynczy plik wysłany poza repo
+        "map_html": (d / "map.html").read_text(encoding="utf-8") if (d / "map.html").exists() else None,
+        "report_html": md_to_html((d / "integration.md").read_text(encoding="utf-8"))
+        if (d / "integration.md").exists() else None,
     }
 
 
@@ -255,7 +310,9 @@ def main(argv=None):
     html = (DEMO / "pokaz_template.html").read_text(encoding="utf-8")
     html = html.replace("/*LEAFLET_CSS*/", (DEMO / "vendor/leaflet.css").read_text(encoding="utf-8"))
     html = html.replace("/*LEAFLET_JS*/", (DEMO / "vendor/leaflet.js").read_text(encoding="utf-8"))
-    html = html.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    # "</" w danych (wbudowane mapy mają </script>) nie może zamknąć skryptu strony
+    js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    html = html.replace("/*DATA*/null", js)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
